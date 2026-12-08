@@ -25,11 +25,13 @@ import StatusTag from '../components/StatusTag'
 import { attendanceApi } from '../api'
 import { apiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { countUnit, dateFormat, useI18n } from '../i18n'
 import type { AttendanceRecord } from '../types'
 
 export default function MyAttendancePage() {
   const { user } = useAuth()
   const { message } = AntApp.useApp()
+  const { t, lang } = useI18n()
   const navigate = useNavigate()
   const [records, setRecords] = useState<AttendanceRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -77,19 +79,21 @@ export default function MyAttendancePage() {
 
   const columns: ColumnsType<AttendanceRecord> = [
     {
-      title: '日期',
+      title: t('日期'),
       dataIndex: 'work_date',
       key: 'work_date',
       width: 130,
       render: (value: string) => (
         <div>
-          <div className="cell-name">{dayjs(value).format('MM月DD日')}</div>
+          <div className="cell-name">
+            {dayjs(value).format(dateFormat('MM月DD日', 'MMM D'))}
+          </div>
           <div className="cell-sub">{dayjs(value).format('dddd')}</div>
         </div>
       ),
     },
     {
-      title: '签到时间',
+      title: t('签到时间'),
       dataIndex: 'check_in_at',
       key: 'check_in_at',
       width: 130,
@@ -109,7 +113,7 @@ export default function MyAttendancePage() {
         ),
     },
     {
-      title: '签退时间',
+      title: t('签退时间'),
       dataIndex: 'check_out_at',
       key: 'check_out_at',
       width: 130,
@@ -121,14 +125,14 @@ export default function MyAttendancePage() {
         ),
     },
     {
-      title: '考勤状态',
+      title: t('考勤状态'),
       dataIndex: 'status',
       key: 'status',
       width: 130,
       render: (value: string, row) => <StatusTag status={value} label={row.status_label} />,
     },
     {
-      title: '识别置信度',
+      title: t('识别置信度'),
       dataIndex: 'confidence',
       key: 'confidence',
       width: 150,
@@ -142,18 +146,18 @@ export default function MyAttendancePage() {
       ),
     },
     {
-      title: '活体',
+      title: t('活体'),
       dataIndex: 'liveness_passed',
       key: 'liveness_passed',
       width: 90,
       align: 'center',
       render: (value: boolean) =>
         value ? (
-          <Tooltip title="活体检测通过">
+          <Tooltip title={t('活体检测通过')}>
             <CheckCircleFilled style={{ color: '#10B981', fontSize: 16 }} />
           </Tooltip>
         ) : (
-          <Tooltip title="未进行活体检测">
+          <Tooltip title={t('未进行活体检测')}>
             <MinusOutlined style={{ color: '#CBD5E1' }} />
           </Tooltip>
         ),
@@ -166,12 +170,16 @@ export default function MyAttendancePage() {
         <div className="welcome-glow" />
         <div className="welcome-copy">
           <div className="welcome-eyebrow">
-            <ScanOutlined /> 员工自助中心
+            <ScanOutlined /> {t('员工自助中心')}
           </div>
-          <h2>你好，{user?.employee_name || user?.username}</h2>
+          <h2>{t('你好，{name}', { name: user?.employee_name || user?.username || '' })}</h2>
           <p>
             {user?.department_name ? `${user.department_name} · ` : ''}
-            {dayjs().format('YYYY年M月D日 dddd')}，今天也要准时打卡。
+            {t('{date}，今天也要准时打卡。', {
+              date: dayjs().format(
+                dateFormat('YYYY年M月D日 dddd', 'MMMM D, YYYY, dddd'),
+              ),
+            })}
           </p>
         </div>
         <Button
@@ -181,48 +189,48 @@ export default function MyAttendancePage() {
           className="welcome-cta"
           onClick={() => navigate('/kiosk')}
         >
-          去刷脸打卡
+          {t('去刷脸打卡')}
         </Button>
       </div>
 
       <Row gutter={[18, 18]}>
         <Col xs={12} xl={6}>
           <StatCard
-            label="近 30 天出勤"
+            label={t('近 30 天出勤')}
             value={stats.days}
-            suffix="天"
+            suffix={countUnit(lang, stats.days, '天', 'day', 'days')}
             icon={<CalendarOutlined />}
             tone="indigo"
-            hint="已有考勤记录的工作日"
+            hint={t('已有考勤记录的工作日')}
           />
         </Col>
         <Col xs={12} xl={6}>
           <StatCard
-            label="迟到次数"
+            label={t('迟到次数')}
             value={stats.late}
-            suffix="次"
+            suffix={countUnit(lang, stats.late, '次', 'time', 'times')}
             icon={<ClockCircleOutlined />}
             tone="amber"
-            hint="超过上班时间与宽限"
+            hint={t('超过上班时间与宽限')}
           />
         </Col>
         <Col xs={12} xl={6}>
           <StatCard
-            label="平均签到时间"
+            label={t('平均签到时间')}
             value={stats.average}
             icon={<ScanOutlined />}
             tone="green"
-            hint="不含未签到日期"
+            hint={t('不含未签到日期')}
           />
         </Col>
         <Col xs={12} xl={6}>
           <StatCard
-            label="未签退"
+            label={t('未签退')}
             value={stats.missingCheckout}
-            suffix="次"
+            suffix={countUnit(lang, stats.missingCheckout, '次', 'time', 'times')}
             icon={<MinusOutlined />}
             tone="rose"
-            hint="记得下班也要刷脸"
+            hint={t('记得下班也要刷脸')}
           />
         </Col>
       </Row>
@@ -230,11 +238,11 @@ export default function MyAttendancePage() {
       <div className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h3>我的考勤记录</h3>
-            <p>最近 30 条 · 签到与签退时间均来自刷脸记录</p>
+            <h3>{t('我的考勤记录')}</h3>
+            <p>{t('最近 30 条 · 签到与签退时间均来自刷脸记录')}</p>
           </div>
           <Button icon={<ReloadOutlined />} onClick={() => load()} loading={loading}>
-            刷新
+            {t('刷新')}
           </Button>
         </div>
         <Table
@@ -244,9 +252,9 @@ export default function MyAttendancePage() {
           loading={loading}
           scroll={{ x: 860 }}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="还没有考勤记录" />,
+            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('还没有考勤记录')} />,
           }}
-          pagination={{ pageSize: 10, showTotal: (count) => `共 ${count} 条` }}
+          pagination={{ pageSize: 10, showTotal: (count) => t('共 {count} 条', { count }) }}
         />
       </div>
     </div>

@@ -35,6 +35,7 @@ import EmployeeAvatar from '../components/EmployeeAvatar'
 import StatusTag from '../components/StatusTag'
 import { attendanceApi, departmentApi, employeeApi } from '../api'
 import { apiError, downloadBlob } from '../api/client'
+import { countUnit, getLang, useI18n } from '../i18n'
 import type { AttendanceRecord, Department, Employee } from '../types'
 
 const { RangePicker } = DatePicker
@@ -56,6 +57,7 @@ const SOURCE_LABELS: Record<string, string> = {
 
 export default function AttendancePage() {
   const { message } = AntApp.useApp()
+  const { t, lang } = useI18n()
   const [records, setRecords] = useState<AttendanceRecord[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -151,7 +153,7 @@ export default function AttendancePage() {
           : null,
         note: values.note || null,
       })
-      message.success('考勤补录成功')
+      message.success(t('考勤补录成功'))
       setManualOpen(false)
       setPage(1)
       void loadRecords()
@@ -187,7 +189,7 @@ export default function AttendancePage() {
           : null,
         note: values.note || null,
       })
-      message.success('考勤记录已更新')
+      message.success(t('考勤记录已更新'))
       setEditing(null)
       void loadRecords()
       void loadToday()
@@ -202,7 +204,7 @@ export default function AttendancePage() {
   const removeRecord = async (record: AttendanceRecord) => {
     try {
       await attendanceApi.remove(record.id)
-      message.success('考勤记录已删除')
+      message.success(t('考勤记录已删除'))
       void loadRecords()
       void loadToday()
     } catch (error) {
@@ -220,8 +222,9 @@ export default function AttendancePage() {
         keyword: keyword || undefined,
         fmt,
       })
-      downloadBlob(blob, `考勤记录_${dayjs().format('YYYYMMDD')}.${fmt}`)
-      message.success(`已导出 ${fmt.toUpperCase()} 文件`)
+      const prefix = getLang() === 'zh' ? '考勤记录' : 'attendance_records'
+      downloadBlob(blob, `${prefix}_${dayjs().format('YYYYMMDD')}.${fmt}`)
+      message.success(t('已导出 {fmt} 文件', { fmt: fmt.toUpperCase() }))
     } catch (error) {
       message.error(apiError(error, '导出失败'))
     }
@@ -229,7 +232,7 @@ export default function AttendancePage() {
 
   const columns: ColumnsType<AttendanceRecord> = [
     {
-      title: '员工',
+      title: t('员工'),
       key: 'employee',
       width: 190,
       fixed: 'left',
@@ -244,14 +247,14 @@ export default function AttendancePage() {
       ),
     },
     {
-      title: '部门',
+      title: t('部门'),
       dataIndex: 'department_name',
       key: 'department_name',
       width: 130,
       render: (value: string | null) => <span className="muted-text">{value || '—'}</span>,
     },
     {
-      title: '日期',
+      title: t('日期'),
       dataIndex: 'work_date',
       key: 'work_date',
       width: 118,
@@ -260,7 +263,7 @@ export default function AttendancePage() {
       ),
     },
     {
-      title: '签到',
+      title: t('签到'),
       dataIndex: 'check_in_at',
       key: 'check_in_at',
       width: 108,
@@ -280,7 +283,7 @@ export default function AttendancePage() {
         ),
     },
     {
-      title: '签退',
+      title: t('签退'),
       dataIndex: 'check_out_at',
       key: 'check_out_at',
       width: 108,
@@ -300,14 +303,14 @@ export default function AttendancePage() {
         ),
     },
     {
-      title: '状态',
+      title: t('状态'),
       dataIndex: 'status',
       key: 'status',
       width: 118,
       render: (value: string, row) => <StatusTag status={value} label={row.status_label} />,
     },
     {
-      title: '识别置信度',
+      title: t('识别置信度'),
       dataIndex: 'confidence',
       key: 'confidence',
       width: 138,
@@ -321,50 +324,52 @@ export default function AttendancePage() {
       ),
     },
     {
-      title: '活体',
+      title: t('活体'),
       dataIndex: 'liveness_passed',
       key: 'liveness_passed',
       width: 78,
       align: 'center',
       render: (value: boolean) =>
         value ? (
-          <Tooltip title="活体检测通过">
+          <Tooltip title={t('活体检测通过')}>
             <CheckCircleFilled style={{ color: '#10B981', fontSize: 16 }} />
           </Tooltip>
         ) : (
-          <Tooltip title="未进行活体检测">
+          <Tooltip title={t('未进行活体检测')}>
             <MinusOutlined style={{ color: '#CBD5E1' }} />
           </Tooltip>
         ),
     },
     {
-      title: '来源',
+      title: t('来源'),
       dataIndex: 'source',
       key: 'source',
       width: 108,
       render: (value: string) => (
-        <span className="source-chip">{SOURCE_LABELS[value] || value}</span>
+        <span className="source-chip">
+          {SOURCE_LABELS[value] ? t(SOURCE_LABELS[value]) : value}
+        </span>
       ),
     },
     {
-      title: '操作',
+      title: t('操作'),
       key: 'actions',
       width: 100,
       fixed: 'right',
       render: (_, row) => (
         <Space size={2}>
-          <Tooltip title="编辑">
+          <Tooltip title={t('编辑')}>
             <Button type="text" size="small" icon={<EditOutlined />} onClick={() => openEdit(row)} />
           </Tooltip>
           <Popconfirm
-            title="删除这条考勤记录？"
-            description="删除后不可恢复，仅用于纠正误录数据。"
-            okText="删除"
-            cancelText="取消"
+            title={t('删除这条考勤记录？')}
+            description={t('删除后不可恢复，仅用于纠正误录数据。')}
+            okText={t('删除')}
+            cancelText={t('取消')}
             okButtonProps={{ danger: true }}
             onConfirm={() => removeRecord(row)}
           >
-            <Tooltip title="删除">
+            <Tooltip title={t('删除')}>
               <Button type="text" danger size="small" icon={<DeleteOutlined />} />
             </Tooltip>
           </Popconfirm>
@@ -378,30 +383,38 @@ export default function AttendancePage() {
       <Row gutter={[18, 18]}>
         <Col xs={12} md={6}>
           <div className="mini-stat panel">
-            <span className="mini-stat-label">今日应到</span>
+            <span className="mini-stat-label">{t('今日应到')}</span>
             <strong>{today?.total_employees ?? '—'}</strong>
-            <span className="mini-stat-unit">人</span>
+            <span className="mini-stat-unit">
+              {countUnit(lang, today?.total_employees ?? 0, '人', 'person', 'people')}
+            </span>
           </div>
         </Col>
         <Col xs={12} md={6}>
           <div className="mini-stat panel success">
-            <span className="mini-stat-label">已签到</span>
+            <span className="mini-stat-label">{t('已签到')}</span>
             <strong>{today?.checked_in ?? '—'}</strong>
-            <span className="mini-stat-unit">人</span>
+            <span className="mini-stat-unit">
+              {countUnit(lang, today?.checked_in ?? 0, '人', 'person', 'people')}
+            </span>
           </div>
         </Col>
         <Col xs={12} md={6}>
           <div className="mini-stat panel warning">
-            <span className="mini-stat-label">迟到</span>
+            <span className="mini-stat-label">{t('迟到')}</span>
             <strong>{today?.late ?? '—'}</strong>
-            <span className="mini-stat-unit">人</span>
+            <span className="mini-stat-unit">
+              {countUnit(lang, today?.late ?? 0, '人', 'person', 'people')}
+            </span>
           </div>
         </Col>
         <Col xs={12} md={6}>
           <div className="mini-stat panel danger">
-            <span className="mini-stat-label">未签到</span>
+            <span className="mini-stat-label">{t('未签到')}</span>
             <strong>{today?.not_checked_in ?? '—'}</strong>
-            <span className="mini-stat-unit">人</span>
+            <span className="mini-stat-unit">
+              {countUnit(lang, today?.not_checked_in ?? 0, '人', 'person', 'people')}
+            </span>
           </div>
         </Col>
       </Row>
@@ -419,7 +432,7 @@ export default function AttendancePage() {
             }}
           />
           <Select
-            placeholder="全部部门"
+            placeholder={t('全部部门')}
             allowClear
             style={{ width: 150 }}
             value={departmentId}
@@ -430,7 +443,7 @@ export default function AttendancePage() {
             options={departments.map((item) => ({ value: item.id, label: item.name }))}
           />
           <Select
-            placeholder="全部状态"
+            placeholder={t('全部状态')}
             allowClear
             style={{ width: 140 }}
             value={status}
@@ -439,15 +452,15 @@ export default function AttendancePage() {
               setPage(1)
             }}
             options={[
-              { value: 'present', label: '正常' },
-              { value: 'late', label: '迟到' },
-              { value: 'early_leave', label: '早退' },
-              { value: 'late_and_early_leave', label: '迟到且早退' },
-              { value: 'absent', label: '缺勤' },
+              { value: 'present', label: t('正常') },
+              { value: 'late', label: t('迟到') },
+              { value: 'early_leave', label: t('早退') },
+              { value: 'late_and_early_leave', label: t('迟到且早退') },
+              { value: 'absent', label: t('缺勤') },
             ]}
           />
           <Input.Search
-            placeholder="搜索姓名 / 工号"
+            placeholder={t('搜索姓名 / 工号')}
             allowClear
             style={{ width: 210 }}
             prefix={<SearchOutlined style={{ color: '#94A3B8' }} />}
@@ -457,23 +470,23 @@ export default function AttendancePage() {
             }}
           />
           <Button icon={<ReloadOutlined />} onClick={() => loadRecords()}>
-            刷新
+            {t('刷新')}
           </Button>
         </div>
         <div className="filter-actions">
           <Button type="primary" icon={<PlusOutlined />} onClick={openManual}>
-            补录考勤
+            {t('补录考勤')}
           </Button>
           <Dropdown
             menu={{
               items: [
-                { key: 'xlsx', icon: <FileExcelOutlined />, label: '导出 Excel (.xlsx)' },
-                { key: 'csv', icon: <FileTextOutlined />, label: '导出 CSV (.csv)' },
+                { key: 'xlsx', icon: <FileExcelOutlined />, label: t('导出 Excel (.xlsx)') },
+                { key: 'csv', icon: <FileTextOutlined />, label: t('导出 CSV (.csv)') },
               ],
               onClick: ({ key }) => exportRecords(key as 'xlsx' | 'csv'),
             }}
           >
-            <Button icon={<DownloadOutlined />}>导出报表</Button>
+            <Button icon={<DownloadOutlined />}>{t('导出报表')}</Button>
           </Dropdown>
         </div>
       </div>
@@ -481,8 +494,8 @@ export default function AttendancePage() {
       <div className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h3>考勤明细</h3>
-            <p>共 {total} 条记录 · 默认展示近 30 天</p>
+            <h3>{t('考勤明细')}</h3>
+            <p>{t('共 {count} 条记录 · 默认展示近 30 天', { count: total })}</p>
           </div>
         </div>
         <Table
@@ -493,7 +506,10 @@ export default function AttendancePage() {
           scroll={{ x: 1280 }}
           locale={{
             emptyText: (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前筛选条件下没有考勤记录" />
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={t('当前筛选条件下没有考勤记录')}
+              />
             ),
           }}
           pagination={{
@@ -502,7 +518,7 @@ export default function AttendancePage() {
             total,
             showSizeChanger: true,
             pageSizeOptions: [12, 20, 50, 100],
-            showTotal: (count) => `共 ${count} 条`,
+            showTotal: (count) => t('共 {count} 条', { count }),
             onChange: (nextPage, nextSize) => {
               setPage(nextPage)
               setPageSize(nextSize)
@@ -512,27 +528,29 @@ export default function AttendancePage() {
       </div>
 
       <Modal
-        title="补录考勤"
+        title={t('补录考勤')}
         open={manualOpen}
         onCancel={() => setManualOpen(false)}
         onOk={submitManual}
         confirmLoading={manualSaving}
-        okText="保存补录"
-        cancelText="取消"
+        okText={t('保存补录')}
+        cancelText={t('取消')}
         width={560}
         destroyOnHidden
       >
-        <div className="modal-tip">人工补录的记录会标记来源为「人工补录」，并自动计算迟到 / 早退状态。</div>
+        <div className="modal-tip">
+          {t('人工补录的记录会标记来源为「人工补录」，并自动计算迟到 / 早退状态。')}
+        </div>
         <Form form={manualForm} layout="vertical" requiredMark={false}>
           <Form.Item
             name="employee_id"
-            label="员工"
-            rules={[{ required: true, message: '请选择员工' }]}
+            label={t('员工')}
+            rules={[{ required: true, message: t('请选择员工') }]}
           >
             <Select
               showSearch
               optionFilterProp="label"
-              placeholder="搜索并选择员工"
+              placeholder={t('搜索并选择员工')}
               options={employeeOptions.map((item) => ({
                 value: item.id,
                 label: `${item.name} · ${item.employee_no}`,
@@ -543,54 +561,59 @@ export default function AttendancePage() {
             <Col span={8}>
               <Form.Item
                 name="work_date"
-                label="考勤日期"
-                rules={[{ required: true, message: '请选择日期' }]}
+                label={t('考勤日期')}
+                rules={[{ required: true, message: t('请选择日期') }]}
               >
                 <DatePicker style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col span={8}>
-              <Form.Item name="check_in_at" label="签到时间">
+              <Form.Item name="check_in_at" label={t('签到时间')}>
                 <DatePicker showTime={{ format: 'HH:mm' }} format="MM-DD HH:mm" style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col span={8}>
-              <Form.Item name="check_out_at" label="签退时间">
+              <Form.Item name="check_out_at" label={t('签退时间')}>
                 <DatePicker showTime={{ format: 'HH:mm' }} format="MM-DD HH:mm" style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="note" label="备注">
-            <Input.TextArea rows={2} placeholder="例如：忘记打卡，经主管确认补录" maxLength={200} showCount />
+          <Form.Item name="note" label={t('备注')}>
+            <Input.TextArea
+              rows={2}
+              placeholder={t('例如：忘记打卡，经主管确认补录')}
+              maxLength={200}
+              showCount
+            />
           </Form.Item>
         </Form>
       </Modal>
 
       <Modal
-        title={editing ? `编辑考勤 · ${editing.employee_name}` : '编辑考勤'}
+        title={editing ? t('编辑考勤 · {name}', { name: editing.employee_name }) : t('编辑考勤')}
         open={Boolean(editing)}
         onCancel={() => setEditing(null)}
         onOk={submitEdit}
         confirmLoading={editSaving}
-        okText="保存修改"
-        cancelText="取消"
+        okText={t('保存修改')}
+        cancelText={t('取消')}
         width={520}
         destroyOnHidden
       >
         <Form form={editForm} layout="vertical" requiredMark={false}>
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item name="check_in_at" label="签到时间">
+              <Form.Item name="check_in_at" label={t('签到时间')}>
                 <DatePicker showTime={{ format: 'HH:mm' }} format="YYYY-MM-DD HH:mm" style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="check_out_at" label="签退时间">
+              <Form.Item name="check_out_at" label={t('签退时间')}>
                 <DatePicker showTime={{ format: 'HH:mm' }} format="YYYY-MM-DD HH:mm" style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="note" label="备注">
+          <Form.Item name="note" label={t('备注')}>
             <Input.TextArea rows={3} maxLength={200} showCount />
           </Form.Item>
         </Form>

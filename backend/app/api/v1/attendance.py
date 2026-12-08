@@ -146,6 +146,7 @@ def export_records(
     status: str | None = None,
     keyword: str | None = None,
     fmt: str = Query("xlsx", pattern="^(xlsx|csv)$"),
+    lang: str = Query("zh", pattern="^(zh|en)$"),
     db: Session = Depends(get_db),
     current: User = Depends(get_current_user),
 ):
@@ -161,7 +162,34 @@ def export_records(
         page=1,
         page_size=100000,
     )
-    headers = ["工号", "姓名", "部门", "日期", "签到时间", "签退时间", "状态", "置信度", "活体", "来源", "备注"]
+    if lang == "en":
+        headers = [
+            "Employee No.",
+            "Name",
+            "Department",
+            "Date",
+            "Check-in",
+            "Check-out",
+            "Status",
+            "Confidence",
+            "Liveness",
+            "Source",
+            "Note",
+        ]
+        status_labels = {
+            "present": "Present",
+            "late": "Late",
+            "early_leave": "Early leave",
+            "late_and_early_leave": "Late & early leave",
+            "absent": "Absent",
+        }
+        liveness_pass, liveness_none = "Passed", "Not performed"
+        sheet_title = "Attendance"
+    else:
+        headers = ["工号", "姓名", "部门", "日期", "签到时间", "签退时间", "状态", "置信度", "活体", "来源", "备注"]
+        status_labels = ATTENDANCE_STATUS_LABELS
+        liveness_pass, liveness_none = "通过", "未检测"
+        sheet_title = "考勤记录"
     data = [
         [
             r.employee.employee_no,
@@ -170,9 +198,9 @@ def export_records(
             r.work_date.isoformat(),
             r.check_in_at.strftime("%Y-%m-%d %H:%M:%S") if r.check_in_at else "",
             r.check_out_at.strftime("%Y-%m-%d %H:%M:%S") if r.check_out_at else "",
-            ATTENDANCE_STATUS_LABELS.get(r.status, r.status),
+            status_labels.get(r.status, r.status),
             f"{r.confidence:.1f}",
-            "通过" if r.liveness_passed else "未检测",
+            liveness_pass if r.liveness_passed else liveness_none,
             r.source,
             r.note or "",
         ]
@@ -197,7 +225,7 @@ def export_records(
 
     wb = Workbook()
     ws = wb.active
-    ws.title = "考勤记录"
+    ws.title = sheet_title
     ws.append(headers)
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")

@@ -18,6 +18,7 @@ import {
 import dayjs from 'dayjs'
 import { recognitionApi } from '../api'
 import { apiError } from '../api/client'
+import { recognitionResultText, useI18n } from '../i18n'
 import type { RecognitionLog } from '../types'
 
 const RESULT_META: Record<
@@ -33,6 +34,7 @@ const RESULT_META: Record<
 
 export default function LogsPage() {
   const { message } = AntApp.useApp()
+  const { t } = useI18n()
   const [logs, setLogs] = useState<RecognitionLog[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -60,7 +62,7 @@ export default function LogsPage() {
 
   const columns: ColumnsType<RecognitionLog> = [
     {
-      title: '时间',
+      title: t('时间'),
       dataIndex: 'created_at',
       key: 'created_at',
       width: 180,
@@ -69,19 +71,19 @@ export default function LogsPage() {
       ),
     },
     {
-      title: '识别对象',
+      title: t('识别对象'),
       dataIndex: 'predicted_name',
       key: 'predicted_name',
       width: 180,
       render: (value: string | null) => (
         <div className="cell-employee">
           <div className="log-avatar">{value ? [...value][0] : '?'}</div>
-          <span>{value || '未知人员'}</span>
+          <span>{value || t('未知人员')}</span>
         </div>
       ),
     },
     {
-      title: '识别结果',
+      title: t('识别结果'),
       dataIndex: 'result',
       key: 'result',
       width: 130,
@@ -89,13 +91,13 @@ export default function LogsPage() {
         const meta = RESULT_META[value] || RESULT_META.error
         return (
           <Tag color={meta.color} bordered={false}>
-            {row.result_label || meta.label}
+            {recognitionResultText(value, row.result_label || meta.label)}
           </Tag>
         )
       },
     },
     {
-      title: '置信度',
+      title: t('置信度'),
       dataIndex: 'confidence',
       key: 'confidence',
       width: 170,
@@ -111,33 +113,33 @@ export default function LogsPage() {
       ),
     },
     {
-      title: '特征距离',
+      title: t('特征距离'),
       dataIndex: 'distance',
       key: 'distance',
       width: 110,
       render: (value: number) => <span className="mono-text">{value.toFixed(3)}</span>,
     },
     {
-      title: '活体检测',
+      title: t('活体检测'),
       dataIndex: 'liveness_passed',
       key: 'liveness_passed',
       width: 110,
       align: 'center',
       render: (value: boolean) =>
         value ? (
-          <Tooltip title="眨眼活体检测通过">
+          <Tooltip title={t('眨眼活体检测通过')}>
             <span className="liveness-pass">
-              <CheckCircleFilled /> 通过
+              <CheckCircleFilled /> {t('通过')}
             </span>
           </Tooltip>
         ) : (
           <span className="liveness-fail">
-            <CloseCircleOutlined /> 未通过
+            <CloseCircleOutlined /> {t('未通过')}
           </span>
         ),
     },
     {
-      title: '来源 IP',
+      title: t('来源 IP'),
       dataIndex: 'ip',
       key: 'ip',
       width: 130,
@@ -149,20 +151,20 @@ export default function LogsPage() {
     <div className="logs-page">
       <div className="section-heading">
         <div>
-          <h2 className="section-title">识别审计日志</h2>
+          <h2 className="section-title">{t('识别审计日志')}</h2>
           <p className="section-subtitle">
-            共 {total} 条记录 · 包含成功、陌生人、重复与活体拦截事件
+            {t('共 {count} 条记录 · 包含成功、陌生人、重复与活体拦截事件', { count: total })}
           </p>
         </div>
         <Button icon={<ReloadOutlined />} onClick={() => load()} loading={loading}>
-          刷新日志
+          {t('刷新日志')}
         </Button>
       </div>
 
       <div className="panel filter-panel">
         <div className="filter-controls">
           <Select
-            placeholder="全部结果"
+            placeholder={t('全部结果')}
             allowClear
             style={{ width: 170 }}
             value={result}
@@ -172,11 +174,11 @@ export default function LogsPage() {
             }}
             options={Object.entries(RESULT_META).map(([value, meta]) => ({
               value,
-              label: meta.label,
+              label: t(meta.label),
             }))}
           />
           <Tag bordered={false} className="soft-tag">
-            <SafetyCertificateFilled /> 日志仅管理员可见
+            <SafetyCertificateFilled /> {t('日志仅管理员可见')}
           </Tag>
         </div>
       </div>
@@ -189,7 +191,7 @@ export default function LogsPage() {
           loading={loading}
           scroll={{ x: 1040 }}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无识别日志" />,
+            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('暂无识别日志')} />,
           }}
           pagination={{
             current: page,
@@ -197,7 +199,7 @@ export default function LogsPage() {
             total,
             showSizeChanger: true,
             pageSizeOptions: [15, 30, 50],
-            showTotal: (count) => `共 ${count} 条`,
+            showTotal: (count) => t('共 {count} 条', { count }),
             onChange: (nextPage, nextSize) => {
               setPage(nextPage)
               setPageSize(nextSize)

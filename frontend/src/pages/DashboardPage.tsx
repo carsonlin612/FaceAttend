@@ -27,6 +27,7 @@ import EmployeeAvatar from '../components/EmployeeAvatar'
 import StatusTag from '../components/StatusTag'
 import { dashboardApi } from '../api'
 import { apiError } from '../api/client'
+import { countUnit, dateFormat, recognitionResultText, useI18n } from '../i18n'
 import type { DashboardData, RecentLog, RecentRecord } from '../types'
 
 const CHART_FONT =
@@ -43,6 +44,7 @@ function logTone(result: string): { className: string; icon: React.ReactNode } {
 
 export default function DashboardPage() {
   const { message } = AntApp.useApp()
+  const { lang, t } = useI18n()
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -96,11 +98,11 @@ export default function DashboardPage() {
       <Alert
         type="error"
         showIcon
-        message="仪表盘数据加载失败"
+        message={t('仪表盘数据加载失败')}
         description={error}
         action={
           <Button size="small" onClick={() => load()}>
-            重试
+            {t('重试')}
           </Button>
         }
       />
@@ -122,7 +124,7 @@ export default function DashboardPage() {
       axisPointer: { type: 'line', lineStyle: { color: '#CBD5E1', type: 'dashed' } },
     },
     legend: {
-      data: ['出勤人数', '迟到人数'],
+      data: [t('出勤人数'), t('迟到人数')],
       right: 8,
       top: 0,
       icon: 'roundRect',
@@ -147,7 +149,7 @@ export default function DashboardPage() {
     },
     series: [
       {
-        name: '出勤人数',
+        name: t('出勤人数'),
         type: 'line',
         smooth: true,
         symbol: 'circle',
@@ -170,7 +172,7 @@ export default function DashboardPage() {
         },
       },
       {
-        name: '迟到人数',
+        name: t('迟到人数'),
         type: 'line',
         smooth: true,
         symbol: 'circle',
@@ -190,7 +192,7 @@ export default function DashboardPage() {
       backgroundColor: 'rgba(15, 23, 42, 0.92)',
       borderWidth: 0,
       textStyle: { color: '#F8FAFC', fontSize: 12 },
-      formatter: '{b}<br/>{c} 人 · {d}%',
+      formatter: lang === 'zh' ? '{b}<br/>{c} 人 · {d}%' : '{b}<br/>{c} people · {d}%',
     },
     legend: {
       bottom: 0,
@@ -209,7 +211,10 @@ export default function DashboardPage() {
         itemStyle: { borderColor: '#fff', borderWidth: 3, borderRadius: 6 },
         label: { show: false },
         emphasis: { scale: true, scaleSize: 6 },
-        data: departments.map((item) => ({ name: item.name, value: item.value })),
+        data: departments.map((item) => ({
+          name: item.name === '未分配部门' ? t('未分配部门') : item.name,
+          value: item.value,
+        })),
       },
     ],
     graphic: [
@@ -231,7 +236,7 @@ export default function DashboardPage() {
         left: 'center',
         top: '50%',
         style: {
-          text: '在职员工',
+          text: t('在职员工'),
           fontSize: 12,
           fill: '#94A3B8',
           textAlign: 'center',
@@ -243,7 +248,7 @@ export default function DashboardPage() {
 
   const recordColumns = [
     {
-      title: '员工',
+      title: t('员工'),
       dataIndex: 'employee_name',
       key: 'employee',
       render: (_: unknown, row: RecentRecord) => (
@@ -257,24 +262,24 @@ export default function DashboardPage() {
       ),
     },
     {
-      title: '部门',
+      title: t('部门'),
       dataIndex: 'department_name',
       key: 'department',
       render: (value: string | null) => <span className="muted-text">{value || '—'}</span>,
     },
     {
-      title: '签到时间',
+      title: t('签到时间'),
       dataIndex: 'check_in_at',
       key: 'check_in_at',
       render: (value: string | null) =>
         value ? (
           <span className="mono-text">{dayjs(value).format('HH:mm:ss')}</span>
         ) : (
-          <span className="muted-text">未签到</span>
+          <span className="muted-text">{t('未签到')}</span>
         ),
     },
     {
-      title: '状态',
+      title: t('状态'),
       dataIndex: 'status',
       key: 'status',
       render: (value: string, row: RecentRecord) => (
@@ -287,38 +292,39 @@ export default function DashboardPage() {
     <div className="dashboard-page">
       <div className="section-heading">
         <div>
-          <h2 className="section-title">今日出勤概览</h2>
+          <h2 className="section-title">{t('今日出勤概览')}</h2>
           <p className="section-subtitle">
-            {dayjs().format('YYYY年M月D日')} · 数据实时更新
+            {dayjs().format(dateFormat('YYYY年M月D日', 'MMMM D, YYYY'))} ·{' '}
+            {t('数据实时更新')}
           </p>
         </div>
         <Button icon={<ReloadOutlined spin={refreshing} />} onClick={() => load(true)}>
-          刷新数据
+          {t('刷新数据')}
         </Button>
       </div>
 
       <Row gutter={[18, 18]}>
         <Col xs={24} sm={12} xl={6}>
           <StatCard
-            label="在职员工"
+            label={t('在职员工')}
             value={summary.total_employees}
-            suffix="人"
+            suffix={countUnit(lang, summary.total_employees, '人', 'person', 'people')}
             icon={<TeamOutlined />}
             tone="indigo"
-            hint="已录入人脸底库的员工"
+            hint={t('已录入人脸底库的员工')}
             delay={0}
           />
         </Col>
         <Col xs={24} sm={12} xl={6}>
           <StatCard
-            label="今日已签到"
+            label={t('今日已签到')}
             value={summary.checked_in}
-            suffix="人"
+            suffix={countUnit(lang, summary.checked_in, '人', 'person', 'people')}
             icon={<CheckCircleOutlined />}
             tone="green"
             hint={
               <span className="hint-strong">
-                出勤率 {summary.attendance_rate.toFixed(1)}%
+                {t('出勤率 {rate}%', { rate: summary.attendance_rate.toFixed(1) })}
               </span>
             }
             delay={60}
@@ -326,25 +332,26 @@ export default function DashboardPage() {
         </Col>
         <Col xs={24} sm={12} xl={6}>
           <StatCard
-            label="迟到人数"
+            label={t('迟到人数')}
             value={summary.late}
-            suffix="人"
+            suffix={countUnit(lang, summary.late, '人', 'person', 'people')}
             icon={<ClockCircleOutlined />}
             tone="amber"
-            hint="超过上班时间 + 宽限"
+            hint={t('超过上班时间 + 宽限')}
             delay={120}
           />
         </Col>
         <Col xs={24} sm={12} xl={6}>
           <StatCard
-            label="尚未打卡"
+            label={t('尚未打卡')}
             value={summary.not_checked_in}
-            suffix="人"
+            suffix={countUnit(lang, summary.not_checked_in, '人', 'person', 'people')}
             icon={<StopOutlined />}
             tone="rose"
             hint={
               <span className="hint-strong">
-                <WarningOutlined /> 今日异常尝试 {summary.unknown_attempts} 次
+                <WarningOutlined />{' '}
+                {t('今日异常尝试 {count} 次', { count: summary.unknown_attempts })}
               </span>
             }
             delay={180}
@@ -357,11 +364,11 @@ export default function DashboardPage() {
           <div className="panel chart-panel">
             <div className="panel-head">
               <div>
-                <h3>近 7 日出勤趋势</h3>
-                <p>每日签到人数与迟到人数对比</p>
+                <h3>{t('近 7 日出勤趋势')}</h3>
+                <p>{t('每日签到人数与迟到人数对比')}</p>
               </div>
               <Tag className="soft-tag" bordered={false}>
-                <SafetyCertificateOutlined /> 数据来自打卡流水
+                <SafetyCertificateOutlined /> {t('数据来自打卡流水')}
               </Tag>
             </div>
             <ReactECharts
@@ -376,8 +383,8 @@ export default function DashboardPage() {
           <div className="panel chart-panel">
             <div className="panel-head">
               <div>
-                <h3>部门人员分布</h3>
-                <p>按在职员工统计</p>
+                <h3>{t('部门人员分布')}</h3>
+                <p>{t('按在职员工统计')}</p>
               </div>
             </div>
             <ReactECharts
@@ -395,10 +402,12 @@ export default function DashboardPage() {
           <div className="panel list-panel">
             <div className="panel-head">
               <div>
-                <h3>最近考勤动态</h3>
-                <p>最新签到与签退记录</p>
+                <h3>{t('最近考勤动态')}</h3>
+                <p>{t('最新签到与签退记录')}</p>
               </div>
-              <span className="panel-count">{recent_records.length} 条</span>
+              <span className="panel-count">
+                {t('{count} 条', { count: recent_records.length })}
+              </span>
             </div>
             <Table
               rowKey="id"
@@ -407,7 +416,14 @@ export default function DashboardPage() {
               pagination={false}
               size="middle"
               scroll={{ x: 560 }}
-              locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无考勤记录" /> }}
+              locale={{
+                emptyText: (
+                  <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description={t('暂无考勤记录')}
+                  />
+                ),
+              }}
             />
           </div>
         </Col>
@@ -415,14 +431,16 @@ export default function DashboardPage() {
           <div className="panel list-panel">
             <div className="panel-head">
               <div>
-                <h3>识别日志</h3>
-                <p>最近的人脸识别尝试</p>
+                <h3>{t('识别日志')}</h3>
+                <p>{t('最近的人脸识别尝试')}</p>
               </div>
-              <span className="panel-count">{recent_logs.length} 条</span>
+              <span className="panel-count">
+                {t('{count} 条', { count: recent_logs.length })}
+              </span>
             </div>
             <div className="log-list">
               {recent_logs.length === 0 ? (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无识别记录" />
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('暂无识别记录')} />
               ) : (
                 recent_logs.map((log: RecentLog) => {
                   const tone = logTone(log.result)
@@ -430,11 +448,17 @@ export default function DashboardPage() {
                     <div className="log-row" key={log.id}>
                       <div className={`log-icon ${tone.className}`}>{tone.icon}</div>
                       <div className="log-main">
-                        <div className="log-name">{log.predicted_name || '未知人员'}</div>
-                        <div className="log-time">{dayjs(log.created_at).format('MM-DD HH:mm:ss')}</div>
+                        <div className="log-name">
+                          {log.predicted_name || t('未知人员')}
+                        </div>
+                        <div className="log-time">
+                          {dayjs(log.created_at).format('MM-DD HH:mm:ss')}
+                        </div>
                       </div>
                       <div className="log-side">
-                        <span className={`log-label ${tone.className}`}>{log.result_label}</span>
+                        <span className={`log-label ${tone.className}`}>
+                          {recognitionResultText(log.result, log.result_label)}
+                        </span>
                         <span className="log-confidence">
                           {log.confidence > 0 ? `${log.confidence.toFixed(1)}%` : '—'}
                         </span>

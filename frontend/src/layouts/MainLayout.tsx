@@ -28,9 +28,11 @@ import {
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import BrandMark from '../components/BrandMark'
+import LanguageSwitch from '../components/LanguageSwitch'
 import { useAuth } from '../auth/AuthContext'
 import { authApi, recognitionApi } from '../api'
 import { apiError } from '../api/client'
+import { dateFormat, useI18n } from '../i18n'
 
 interface NavItem {
   to: string
@@ -64,6 +66,7 @@ const PAGE_META: { prefix: string; title: string; subtitle: string }[] = [
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [engine, setEngine] = useState<{ engine: string; gallery_faces: number } | null>(null)
 
@@ -92,11 +95,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <BrandMark size={42} />
         <div className="brand-copy">
           <div className="brand-name">FaceAttend</div>
-          <div className="brand-sub">企业人脸考勤平台</div>
+          <div className="brand-sub">{t('企业人脸考勤平台')}</div>
         </div>
       </div>
 
-      <div className="nav-section-title">工作空间</div>
+      <div className="nav-section-title">{t('工作空间')}</div>
       <nav className="side-nav">
         {items.map((item) => (
           <NavLink
@@ -107,7 +110,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
           >
             <span className="nav-icon">{item.icon}</span>
-            <span className="nav-label">{item.label}</span>
+            <span className="nav-label">{t(item.label)}</span>
             {item.to === '/kiosk' ? <span className="nav-live">Live</span> : null}
           </NavLink>
         ))}
@@ -118,11 +121,13 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <div className="engine-card">
         <div className="engine-status">
           <span className="live-dot" />
-          识别引擎在线
+          {t('识别引擎在线')}
         </div>
         <div className="engine-name">{engine ? engine.engine.toUpperCase() : 'LOADING'}</div>
         <div className="engine-meta">
-          {engine ? `${engine.gallery_faces} 张人脸底库` : '正在连接识别服务…'}
+          {engine
+            ? t('{count} 张人脸底库', { count: engine.gallery_faces })
+            : t('正在连接识别服务…')}
         </div>
       </div>
 
@@ -135,10 +140,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <div className="sidebar-user-copy">
           <div className="sidebar-user-name">{user?.employee_name || user?.username}</div>
           <div className="sidebar-user-role">
-            {user?.role === 'admin' ? '系统管理员' : '员工账号'}
+            {user?.role === 'admin' ? t('系统管理员') : t('员工账号')}
           </div>
         </div>
-        <button className="icon-ghost" title="退出登录" onClick={handleLogout}>
+        <button className="icon-ghost" title={t('退出登录')} onClick={handleLogout}>
           <LogoutOutlined />
         </button>
       </div>
@@ -148,6 +153,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function MainLayout() {
   const { user, logout } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
   const { message } = AntApp.useApp()
@@ -173,7 +179,7 @@ export default function MainLayout() {
       const values = await form.validateFields()
       setSaving(true)
       await authApi.changePassword(values.old_password, values.new_password)
-      message.success('密码已修改，下次登录请使用新密码')
+      message.success(t('密码已修改，下次登录请使用新密码'))
       setPasswordOpen(false)
       form.resetFields()
     } catch (error) {
@@ -192,14 +198,16 @@ export default function MainLayout() {
         <div className="dropdown-identity">
           <div className="dropdown-name">{user?.employee_name || user?.username}</div>
           <div className="dropdown-role">
-            {user?.role === 'admin' ? '系统管理员' : user?.department_name || '员工账号'}
+            {user?.role === 'admin'
+              ? t('系统管理员')
+              : user?.department_name || t('员工账号')}
           </div>
         </div>
       ),
     },
     { type: 'divider' as const },
-    { key: 'password', icon: <KeyOutlined />, label: '修改密码' },
-    { key: 'logout', icon: <LogoutOutlined />, label: '退出登录', danger: true },
+    { key: 'password', icon: <KeyOutlined />, label: t('修改密码') },
+    { key: 'logout', icon: <LogoutOutlined />, label: t('退出登录'), danger: true },
   ]
 
   const onDropdownClick = ({ key }: { key: string }) => {
@@ -235,15 +243,16 @@ export default function MainLayout() {
               <MenuOutlined />
             </button>
             <div>
-              <h1 className="page-title">{meta.title}</h1>
-              <p className="page-subtitle">{meta.subtitle}</p>
+              <h1 className="page-title">{t(meta.title)}</h1>
+              <p className="page-subtitle">{t(meta.subtitle)}</p>
             </div>
           </div>
 
           <div className="topbar-actions">
+            <LanguageSwitch className="topbar-lang" />
             <div className="date-chip">
               <CalendarOutlined />
-              <span>{dayjs().format('M月D日 dddd')}</span>
+              <span>{dayjs().format(dateFormat('M月D日 dddd', 'MMM D, dddd'))}</span>
             </div>
             <Button
               type="primary"
@@ -251,14 +260,14 @@ export default function MainLayout() {
               icon={<ThunderboltOutlined />}
               onClick={() => navigate('/kiosk')}
             >
-              实时打卡
+              {t('实时打卡')}
             </Button>
             <Dropdown
               menu={{ items: dropdownItems, onClick: onDropdownClick }}
               placement="bottomRight"
               trigger={['click']}
             >
-              <button className="topbar-user" aria-label="账号菜单">
+              <button className="topbar-user" aria-label={t('账号菜单')}>
                 <Avatar
                   size={32}
                   style={{
@@ -272,7 +281,7 @@ export default function MainLayout() {
                     {user?.employee_name || user?.username}
                   </span>
                   <span className="topbar-user-role">
-                    {user?.role === 'admin' ? '系统管理员' : '员工账号'}
+                    {user?.role === 'admin' ? t('系统管理员') : t('员工账号')}
                   </span>
                 </span>
                 <DownOutlined className="topbar-user-chevron" />
@@ -287,48 +296,48 @@ export default function MainLayout() {
       </div>
 
       <Modal
-        title="修改登录密码"
+        title={t('修改登录密码')}
         open={passwordOpen}
         onCancel={() => setPasswordOpen(false)}
         onOk={handleChangePassword}
         confirmLoading={saving}
-        okText="确认修改"
-        cancelText="取消"
+        okText={t('确认修改')}
+        cancelText={t('取消')}
         destroyOnHidden
       >
         <Form form={form} layout="vertical" requiredMark={false} style={{ marginTop: 16 }}>
           <Form.Item
             name="old_password"
-            label="当前密码"
-            rules={[{ required: true, message: '请输入当前密码' }]}
+            label={t('当前密码')}
+            rules={[{ required: true, message: t('请输入当前密码') }]}
           >
-            <Input.Password placeholder="请输入当前密码" autoComplete="current-password" />
+            <Input.Password placeholder={t('请输入当前密码')} autoComplete="current-password" />
           </Form.Item>
           <Form.Item
             name="new_password"
-            label="新密码"
+            label={t('新密码')}
             rules={[
-              { required: true, message: '请输入新密码' },
-              { min: 6, message: '密码至少 6 位' },
+              { required: true, message: t('请输入新密码') },
+              { min: 6, message: t('密码至少 6 位') },
             ]}
           >
-            <Input.Password placeholder="至少 6 位字符" autoComplete="new-password" />
+            <Input.Password placeholder={t('至少 6 位字符')} autoComplete="new-password" />
           </Form.Item>
           <Form.Item
             name="confirm"
-            label="确认新密码"
+            label={t('确认新密码')}
             dependencies={['new_password']}
             rules={[
-              { required: true, message: '请再次输入新密码' },
+              { required: true, message: t('请再次输入新密码') },
               ({ getFieldValue }) => ({
                 validator(_, value) {
                   if (!value || getFieldValue('new_password') === value) return Promise.resolve()
-                  return Promise.reject(new Error('两次输入的密码不一致'))
+                  return Promise.reject(new Error(t('两次输入的密码不一致')))
                 },
               }),
             ]}
           >
-            <Input.Password placeholder="再次输入新密码" autoComplete="new-password" />
+            <Input.Password placeholder={t('再次输入新密码')} autoComplete="new-password" />
           </Form.Item>
         </Form>
       </Modal>

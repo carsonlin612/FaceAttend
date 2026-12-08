@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
+import { useI18n } from './i18n'
 import MainLayout from './layouts/MainLayout'
 import PageLoader from './components/PageLoader'
 
@@ -16,15 +17,17 @@ const MyAttendancePage = lazy(() => import('./pages/MyAttendancePage'))
 
 function Protected({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
+  const { t } = useI18n()
   const location = useLocation()
-  if (loading) return <PageLoader label="正在验证登录状态…" />
+  if (loading) return <PageLoader label={t('正在验证登录状态…')} />
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   return <>{children}</>
 }
 
 function PublicOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
-  if (loading) return <PageLoader label="正在验证登录状态…" />
+  const { t } = useI18n()
+  if (loading) return <PageLoader label={t('正在验证登录状态…')} />
   if (user) {
     return <Navigate to={user.role === 'admin' ? '/' : '/my-attendance'} replace />
   }
@@ -50,8 +53,9 @@ function HomeRoute() {
 }
 
 export default function App() {
+  const { t } = useI18n()
   return (
-    <Suspense fallback={<PageLoader label="正在加载页面…" />}>
+    <Suspense fallback={<PageLoader label={t('正在加载页面…')} />}>
       <Routes>
         <Route
           path="/login"

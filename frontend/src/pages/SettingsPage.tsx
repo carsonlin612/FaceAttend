@@ -27,6 +27,7 @@ import {
 import dayjs, { type Dayjs } from 'dayjs'
 import { settingsApi } from '../api'
 import { apiError } from '../api/client'
+import { useI18n } from '../i18n'
 import type { SettingsData } from '../types'
 
 type SettingsFormValues = Omit<SettingsData, 'work_start' | 'work_end'> & {
@@ -36,6 +37,7 @@ type SettingsFormValues = Omit<SettingsData, 'work_start' | 'work_end'> & {
 
 export default function SettingsPage() {
   const { message } = AntApp.useApp()
+  const { t } = useI18n()
   const [settings, setSettings] = useState<SettingsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -87,7 +89,7 @@ export default function SettingsPage() {
       const updated = await settingsApi.update(payload)
       setSettings(updated)
       applyToForm(updated)
-      message.success('系统设置已保存，新规则立即生效')
+      message.success(t('系统设置已保存，新规则立即生效'))
     } catch (error) {
       message.error(apiError(error, '设置保存失败'))
     } finally {
@@ -107,11 +109,11 @@ export default function SettingsPage() {
     <div className="settings-page">
       <div className="section-heading">
         <div>
-          <h2 className="section-title">运行参数</h2>
-          <p className="section-subtitle">修改后立即生效，影响后续所有打卡与识别请求</p>
+          <h2 className="section-title">{t('运行参数')}</h2>
+          <p className="section-subtitle">{t('修改后立即生效，影响后续所有打卡与识别请求')}</p>
         </div>
         <Button icon={<UndoOutlined />} onClick={() => settings && applyToForm(settings)}>
-          恢复已保存
+          {t('恢复已保存')}
         </Button>
       </div>
 
@@ -130,16 +132,16 @@ export default function SettingsPage() {
                   <SettingOutlined />
                 </div>
                 <div>
-                  <h3>企业信息</h3>
-                  <p>用于打卡台与报表展示</p>
+                  <h3>{t('企业信息')}</h3>
+                  <p>{t('用于打卡台与报表展示')}</p>
                 </div>
               </div>
               <Form.Item
                 name="company_name"
-                label="公司名称"
-                rules={[{ required: true, message: '请输入公司名称' }]}
+                label={t('公司名称')}
+                rules={[{ required: true, message: t('请输入公司名称') }]}
               >
-                <Input placeholder="FaceAttend 科技有限公司" maxLength={64} />
+                <Input placeholder={t('FaceAttend 科技有限公司')} maxLength={64} />
               </Form.Item>
             </div>
 
@@ -149,16 +151,16 @@ export default function SettingsPage() {
                   <ClockCircleOutlined />
                 </div>
                 <div>
-                  <h3>工作时间与打卡规则</h3>
-                  <p>决定迟到、早退与重复打卡的判定</p>
+                  <h3>{t('工作时间与打卡规则')}</h3>
+                  <p>{t('决定迟到、早退与重复打卡的判定')}</p>
                 </div>
               </div>
               <Row gutter={14}>
                 <Col span={12}>
                   <Form.Item
                     name="work_start"
-                    label="上班时间"
-                    rules={[{ required: true, message: '请选择上班时间' }]}
+                    label={t('上班时间')}
+                    rules={[{ required: true, message: t('请选择上班时间') }]}
                   >
                     <TimePicker format="HH:mm" minuteStep={5} allowClear={false} style={{ width: '100%' }} />
                   </Form.Item>
@@ -166,8 +168,8 @@ export default function SettingsPage() {
                 <Col span={12}>
                   <Form.Item
                     name="work_end"
-                    label="下班时间"
-                    rules={[{ required: true, message: '请选择下班时间' }]}
+                    label={t('下班时间')}
+                    rules={[{ required: true, message: t('请选择下班时间') }]}
                   >
                     <TimePicker format="HH:mm" minuteStep={5} allowClear={false} style={{ width: '100%' }} />
                   </Form.Item>
@@ -175,22 +177,22 @@ export default function SettingsPage() {
               </Row>
               <Row gutter={14}>
                 <Col span={12}>
-                  <Form.Item name="late_grace_minutes" label="迟到宽限">
-                    <InputNumber min={0} max={120} suffix="分钟" style={{ width: '100%' }} />
+                  <Form.Item name="late_grace_minutes" label={t('迟到宽限')}>
+                    <InputNumber min={0} max={120} suffix={t('分钟')} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name="early_leave_grace_minutes" label="早退宽限">
-                    <InputNumber min={0} max={120} suffix="分钟" style={{ width: '100%' }} />
+                  <Form.Item name="early_leave_grace_minutes" label={t('早退宽限')}>
+                    <InputNumber min={0} max={120} suffix={t('分钟')} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
               </Row>
               <Form.Item
                 name="duplicate_interval_minutes"
-                label="重复打卡抑制窗口"
-                extra="同一员工在该时间窗口内重复刷脸，会被标记为重复打卡而不重复写入"
+                label={t('重复打卡抑制窗口')}
+                extra={t('同一员工在该时间窗口内重复刷脸，会被标记为重复打卡而不重复写入')}
               >
-                <InputNumber min={0} max={1440} suffix="分钟" style={{ width: '100%' }} />
+                <InputNumber min={0} max={1440} suffix={t('分钟')} style={{ width: '100%' }} />
               </Form.Item>
             </div>
           </Col>
@@ -202,8 +204,8 @@ export default function SettingsPage() {
                   <ScanOutlined />
                 </div>
                 <div>
-                  <h3>人脸识别参数</h3>
-                  <p>SFace 为生产引擎，dlib 作为对比与兜底</p>
+                  <h3>{t('人脸识别参数')}</h3>
+                  <p>{t('SFace 为生产引擎，dlib 作为对比与兜底')}</p>
                 </div>
               </div>
               <Row gutter={14}>
@@ -212,8 +214,8 @@ export default function SettingsPage() {
                     name="match_threshold_sface"
                     label={
                       <span>
-                        SFace 匹配阈值{' '}
-                        <Tooltip title="余弦相似度高于该值判定为同一人。推荐 0.363；调高更严格，调低更宽松。">
+                        {t('SFace 匹配阈值')}{' '}
+                        <Tooltip title={t('余弦相似度高于该值判定为同一人。推荐 0.363；调高更严格，调低更宽松。')}>
                           <InfoCircleOutlined style={{ color: '#94A3B8' }} />
                         </Tooltip>
                       </span>
@@ -225,7 +227,7 @@ export default function SettingsPage() {
                 <Col span={12}>
                   <Form.Item
                     name="match_threshold_dlib"
-                    label="dlib 匹配阈值"
+                    label={t('dlib 匹配阈值')}
                   >
                     <InputNumber min={0.1} max={0.9} step={0.01} style={{ width: '100%' }} />
                   </Form.Item>
@@ -233,16 +235,16 @@ export default function SettingsPage() {
               </Row>
               <Form.Item
                 name="min_enrollment_images"
-                label="人脸录入最低张数"
-                extra="仅作为录入完成度的提示参考，不会阻止少量照片的录入"
+                label={t('人脸录入最低张数')}
+                extra={t('仅作为录入完成度的提示参考，不会阻止少量照片的录入')}
               >
-                <InputNumber min={1} max={50} suffix="张" style={{ width: '100%' }} />
+                <InputNumber min={1} max={50} suffix={t('张')} style={{ width: '100%' }} />
               </Form.Item>
               <Alert
                 type="info"
                 showIcon
-                message="阈值调整建议"
-                description="优先保持默认值。若现场误识率高，可将 SFace 阈值上调至 0.40~0.45；若本人频繁识别失败，可下调至 0.32 左右并补充底库照片。"
+                message={t('阈值调整建议')}
+                description={t('优先保持默认值。若现场误识率高，可将 SFace 阈值上调至 0.40~0.45；若本人频繁识别失败，可下调至 0.32 左右并补充底库照片。')}
               />
             </div>
 
@@ -252,31 +254,31 @@ export default function SettingsPage() {
                   <SafetyCertificateOutlined />
                 </div>
                 <div>
-                  <h3>活体检测</h3>
-                  <p>通过眨眼动作拦截照片与屏幕翻拍</p>
+                  <h3>{t('活体检测')}</h3>
+                  <p>{t('通过眨眼动作拦截照片与屏幕翻拍')}</p>
                 </div>
               </div>
               <Form.Item
                 name="liveness_required"
-                label="打卡时要求眨眼活体检测"
+                label={t('打卡时要求眨眼活体检测')}
                 valuePropName="checked"
-                extra="关闭后，人脸匹配成功即可打卡，仅建议在演示或调试环境关闭"
+                extra={t('关闭后，人脸匹配成功即可打卡，仅建议在演示或调试环境关闭')}
               >
-                <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                <Switch checkedChildren={t('开启')} unCheckedChildren={t('关闭')} />
               </Form.Item>
               <Divider style={{ margin: '8px 0 16px' }} />
               <div className="settings-facts">
                 <div>
-                  <span>活体算法</span>
-                  <strong>EAR 眨眼序列</strong>
+                  <span>{t('活体算法')}</span>
+                  <strong>{t('EAR 眨眼序列')}</strong>
                 </div>
                 <div>
-                  <span>关键点</span>
-                  <strong>dlib 68 点</strong>
+                  <span>{t('关键点')}</span>
+                  <strong>{t('dlib 68 点')}</strong>
                 </div>
                 <div>
-                  <span>稳定匹配</span>
-                  <strong>连续 3 帧</strong>
+                  <span>{t('稳定匹配')}</span>
+                  <strong>{t('连续 3 帧')}</strong>
                 </div>
               </div>
             </div>
@@ -285,11 +287,11 @@ export default function SettingsPage() {
 
         <div className="settings-save-bar panel">
           <div className="settings-save-hint">
-            <InfoCircleOutlined /> 保存后立即影响新产生的打卡记录，不会重算历史数据。
+            <InfoCircleOutlined /> {t('保存后立即影响新产生的打卡记录，不会重算历史数据。')}
           </div>
           <Space>
             <Button icon={<UndoOutlined />} onClick={() => settings && applyToForm(settings)}>
-              重置修改
+              {t('重置修改')}
             </Button>
             <Button
               type="primary"
@@ -297,7 +299,7 @@ export default function SettingsPage() {
               icon={<SaveOutlined />}
               loading={saving}
             >
-              保存设置
+              {t('保存设置')}
             </Button>
           </Space>
         </div>

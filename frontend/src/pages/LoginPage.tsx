@@ -10,8 +10,10 @@ import {
   UserOutlined,
 } from '@ant-design/icons'
 import BrandMark from '../components/BrandMark'
+import LanguageSwitch from '../components/LanguageSwitch'
 import { useAuth } from '../auth/AuthContext'
 import { apiError } from '../api/client'
+import { useI18n } from '../i18n'
 
 interface LoginForm {
   username: string
@@ -38,6 +40,7 @@ const PLATFORM_MODULES = [
 
 export default function LoginPage() {
   const { login } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
   const { message } = AntApp.useApp()
@@ -48,7 +51,7 @@ export default function LoginPage() {
     setSubmitting(true)
     try {
       const user = await login(values.username.trim(), values.password)
-      message.success(`欢迎回来，${user.employee_name || user.username}`)
+      message.success(t('欢迎回来，{name}', { name: user.employee_name || user.username }))
       const from = (location.state as { from?: string } | null)?.from
       if (from && from !== '/login') {
         navigate(from, { replace: true })
@@ -77,19 +80,21 @@ export default function LoginPage() {
           <BrandMark size={40} />
           <div>
             <div className="login-brand-name">FaceAttend</div>
-            <div className="login-brand-sub">企业人脸考勤平台</div>
+            <div className="login-brand-sub">{t('企业人脸考勤平台')}</div>
           </div>
         </div>
 
         <div className="login-brand-body">
           <div className="login-kicker">WORKFORCE ATTENDANCE</div>
           <h1>
-            企业考勤
+            {t('企业考勤')}
             <br />
-            管理平台
+            {t('管理平台')}
           </h1>
           <p className="login-lead">
-            面向组织与员工的人脸考勤管理，覆盖人脸底库、实时打卡、考勤统计与识别审计。
+            {t(
+              '面向组织与员工的人脸考勤管理，覆盖人脸底库、实时打卡、考勤统计与识别审计。',
+            )}
           </p>
 
           <div className="login-modules">
@@ -97,8 +102,8 @@ export default function LoginPage() {
               <div className="login-module" key={module.title}>
                 <div className="login-module-icon">{module.icon}</div>
                 <div className="login-module-copy">
-                  <div className="login-module-title">{module.title}</div>
-                  <div className="login-module-text">{module.text}</div>
+                  <div className="login-module-title">{t(module.title)}</div>
+                  <div className="login-module-text">{t(module.text)}</div>
                 </div>
               </div>
             ))}
@@ -109,12 +114,15 @@ export default function LoginPage() {
       </section>
 
       <section className="login-form-pane">
+        <div className="login-lang">
+          <LanguageSwitch />
+        </div>
         <div className="login-form-wrap">
           <div className="login-form-card">
             <div className="login-form-head">
-              <div className="login-form-eyebrow">管理控制台</div>
-              <h2>账号登录</h2>
-              <p>请输入企业账号与密码。</p>
+              <div className="login-form-eyebrow">{t('管理控制台')}</div>
+              <h2>{t('账号登录')}</h2>
+              <p>{t('请输入企业账号与密码。')}</p>
             </div>
 
             <Form
@@ -127,12 +135,12 @@ export default function LoginPage() {
             >
               <Form.Item
                 name="username"
-                label="账号"
-                rules={[{ required: true, message: '请输入账号' }]}
+                label={t('账号')}
+                rules={[{ required: true, message: t('请输入账号') }]}
               >
                 <Input
                   prefix={<UserOutlined />}
-                  placeholder="请输入企业账号"
+                  placeholder={t('请输入企业账号')}
                   autoComplete="username"
                   autoFocus
                   spellCheck={false}
@@ -140,12 +148,12 @@ export default function LoginPage() {
               </Form.Item>
               <Form.Item
                 name="password"
-                label="密码"
-                rules={[{ required: true, message: '请输入密码' }]}
+                label={t('密码')}
+                rules={[{ required: true, message: t('请输入密码') }]}
               >
                 <Input.Password
                   prefix={<LockOutlined />}
-                  placeholder="请输入登录密码"
+                  placeholder={t('请输入登录密码')}
                   autoComplete="current-password"
                 />
               </Form.Item>
@@ -158,18 +166,18 @@ export default function LoginPage() {
                 autoInsertSpace={false}
                 className="login-submit"
               >
-                登录
+                {t('登录')}
               </Button>
             </Form>
 
             <div className="login-demo">
               <div className="login-demo-head">
-                <span>演示环境</span>
-                <span>点击填充账号</span>
+                <span>{t('演示环境')}</span>
+                <span>{t('点击填充账号')}</span>
               </div>
               <div className="demo-actions">
                 <button type="button" className="demo-account" onClick={() => fillDemo('admin')}>
-                  <span className="demo-role">管理员</span>
+                  <span className="demo-role">{t('管理员')}</span>
                   <span className="demo-cred">admin / Admin@123</span>
                 </button>
                 <button
@@ -177,18 +185,18 @@ export default function LoginPage() {
                   className="demo-account"
                   onClick={() => fillDemo('employee')}
                 >
-                  <span className="demo-role">员工</span>
+                  <span className="demo-role">{t('员工')}</span>
                   <span className="demo-cred">carson / Employee@123</span>
                 </button>
               </div>
             </div>
 
             <div className="login-footnote">
-              <SafetyCertificateOutlined /> 密码经 Argon2 哈希存储 · 会话使用 JWT 鉴权
+              <SafetyCertificateOutlined /> {t('密码经 Argon2 哈希存储 · 会话使用 JWT 鉴权')}
             </div>
           </div>
 
-          <footer className="login-footer">© 2026 FaceAttend. 保留所有权利。</footer>
+          <footer className="login-footer">{t('© 2026 FaceAttend. 保留所有权利。')}</footer>
         </div>
       </section>
     </div>

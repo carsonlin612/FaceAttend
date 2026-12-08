@@ -27,6 +27,7 @@ import dayjs from 'dayjs'
 import StatCard from '../components/StatCard'
 import { evaluationApi } from '../api'
 import { apiError } from '../api/client'
+import { countUnit, useI18n } from '../i18n'
 import type { EngineMetrics, EvaluationSummary } from '../types'
 
 const CHART_FONT =
@@ -55,6 +56,7 @@ function pct(value: number, digits = 2): string {
 
 export default function EvaluationPage() {
   const { message } = AntApp.useApp()
+  const { t, lang } = useI18n()
   const [data, setData] = useState<EvaluationSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -157,7 +159,7 @@ export default function EvaluationPage() {
       grid: { left: 10, right: 18, top: 40, bottom: 10, containLabel: true },
       xAxis: {
         type: 'value',
-        name: '判定阈值',
+        name: t('判定阈值'),
         min: 0.2,
         max: 0.7,
         nameTextStyle: { color: '#94A3B8', fontSize: 11 },
@@ -166,7 +168,7 @@ export default function EvaluationPage() {
       },
       yAxis: {
         type: 'value',
-        name: '准确率',
+        name: t('准确率'),
         min: 0,
         max: 1,
         nameTextStyle: { color: '#94A3B8', fontSize: 11 },
@@ -192,7 +194,7 @@ export default function EvaluationPage() {
         },
       })),
     }
-  }, [data])
+  }, [data, t])
 
   const robustnessOption = useMemo(() => {
     if (!data?.robustness) return {}
@@ -217,7 +219,9 @@ export default function EvaluationPage() {
       grid: { left: 10, right: 18, top: 40, bottom: 10, containLabel: true },
       xAxis: {
         type: 'category',
-        data: data.robustness.map((row) => ROBUSTNESS_LABELS[row.group] || row.group),
+        data: data.robustness.map((row) =>
+          ROBUSTNESS_LABELS[row.group] ? t(ROBUSTNESS_LABELS[row.group]) : row.group,
+        ),
         axisLine: { lineStyle: { color: '#E2E8F0' } },
         axisTick: { show: false },
         axisLabel: { color: '#64748B', fontSize: 11 },
@@ -231,14 +235,14 @@ export default function EvaluationPage() {
       },
       series: [
         {
-          name: '识别准确率',
+          name: t('识别准确率'),
           type: 'bar',
           barWidth: 18,
           itemStyle: { borderRadius: [6, 6, 0, 0] },
           data: data.robustness.map((row) => row.accuracy),
         },
         {
-          name: '人脸检出率',
+          name: t('人脸检出率'),
           type: 'bar',
           barWidth: 18,
           itemStyle: { borderRadius: [6, 6, 0, 0] },
@@ -246,7 +250,7 @@ export default function EvaluationPage() {
         },
       ],
     }
-  }, [data])
+  }, [data, t])
 
   const latencyOption = useMemo(() => {
     if (!data) return {}
@@ -268,7 +272,7 @@ export default function EvaluationPage() {
       },
       yAxis: {
         type: 'value',
-        name: 'ms / 帧',
+        name: t('ms / 帧'),
         nameTextStyle: { color: '#94A3B8', fontSize: 11 },
         axisLabel: { color: '#94A3B8', fontSize: 11 },
         splitLine: { lineStyle: { color: '#EEF2F7', type: 'dashed' } },
@@ -291,45 +295,45 @@ export default function EvaluationPage() {
         },
       ],
     }
-  }, [data])
+  }, [data, t])
 
   const columns: ColumnsType<EngineMetrics> = [
     {
-      title: '识别引擎',
+      title: t('识别引擎'),
       dataIndex: 'display_name',
       key: 'display_name',
       render: (value: string, row) => (
         <div>
           <div className="cell-name">{value}</div>
           <div className="cell-sub">
-            {row.name === 'sface' ? 'OpenCV 官方 ONNX 模型' : 'dlib ResNet 模型'}
+            {row.name === 'sface' ? t('OpenCV 官方 ONNX 模型') : t('dlib ResNet 模型')}
           </div>
         </div>
       ),
     },
     {
-      title: '判定阈值',
+      title: t('判定阈值'),
       dataIndex: 'threshold',
       key: 'threshold',
       align: 'right',
       render: (value: number) => value.toFixed(3),
     },
     {
-      title: '准确率',
+      title: t('准确率'),
       dataIndex: 'accuracy',
       key: 'accuracy',
       align: 'right',
       render: (value: number) => <strong className="text-success">{pct(value)}</strong>,
     },
     {
-      title: '精确率',
+      title: t('精确率'),
       dataIndex: 'precision',
       key: 'precision',
       align: 'right',
       render: (value: number) => pct(value),
     },
     {
-      title: '召回率',
+      title: t('召回率'),
       dataIndex: 'recall',
       key: 'recall',
       align: 'right',
@@ -350,21 +354,21 @@ export default function EvaluationPage() {
       render: (value: number) => value.toFixed(5),
     },
     {
-      title: '检出率',
+      title: t('检出率'),
       dataIndex: 'detection_rate',
       key: 'detection_rate',
       align: 'right',
       render: (value: number) => pct(value),
     },
     {
-      title: '单帧耗时',
+      title: t('单帧耗时'),
       dataIndex: 'avg_latency_ms',
       key: 'avg_latency_ms',
       align: 'right',
       render: (value: number) => `${value.toFixed(1)} ms`,
     },
     {
-      title: '底库 / 测试',
+      title: t('底库 / 测试'),
       key: 'samples',
       align: 'center',
       render: (_, row) => `${row.gallery_faces} / ${row.probe_images}`,
@@ -384,11 +388,11 @@ export default function EvaluationPage() {
       <Alert
         type="error"
         showIcon
-        message="评估报告加载失败"
+        message={t('评估报告加载失败')}
         description={error}
         action={
           <Button size="small" onClick={() => load()}>
-            重试
+            {t('重试')}
           </Button>
         }
       />
@@ -398,7 +402,7 @@ export default function EvaluationPage() {
   if (!data || !sface) {
     return (
       <Empty
-        description="尚未生成评估报告，请先运行后端评估脚本"
+        description={t('尚未生成评估报告，请先运行后端评估脚本')}
         image={Empty.PRESENTED_IMAGE_SIMPLE}
       />
     )
@@ -414,27 +418,33 @@ export default function EvaluationPage() {
     <div className="evaluation-page">
       <div className="section-heading">
         <div>
-          <h2 className="section-title">离线模型评估</h2>
+          <h2 className="section-title">{t('离线模型评估')}</h2>
           <p className="section-subtitle">
             {data.generated_at
-              ? `报告生成于 ${dayjs(data.generated_at).format('YYYY-MM-DD HH:mm')}`
-              : '最新评估结果'}
-            · {data.dataset.people ?? '—'} 人 / {data.dataset.images ?? '—'} 张图像
+              ? t('报告生成于 {date}', {
+                  date: dayjs(data.generated_at).format('YYYY-MM-DD HH:mm'),
+                })
+              : t('最新评估结果')}{' '}
+            ·{' '}
+            {t('{people} 人 / {images} 张图像', {
+              people: data.dataset.people ?? '—',
+              images: data.dataset.images ?? '—',
+            })}
           </p>
         </div>
         <Button icon={<ReloadOutlined />} onClick={() => load()} loading={loading}>
-          刷新报告
+          {t('刷新报告')}
         </Button>
       </div>
 
       <Row gutter={[18, 18]}>
         <Col xs={24} sm={12} xl={6}>
           <StatCard
-            label="SFace 准确率"
+            label={t('SFace 准确率')}
             value={pct(sface.accuracy, 1)}
             icon={<AimOutlined />}
             tone="indigo"
-            hint={`测试集 ${sface.probe_images} 张正脸`}
+            hint={t('测试集 {count} 张正脸', { count: sface.probe_images })}
           />
         </Col>
         <Col xs={24} sm={12} xl={6}>
@@ -443,12 +453,12 @@ export default function EvaluationPage() {
             value={sface.roc_auc.toFixed(5)}
             icon={<ExperimentOutlined />}
             tone="green"
-            hint="越接近 1 表示区分能力越强"
+            hint={t('越接近 1 表示区分能力越强')}
           />
         </Col>
         <Col xs={24} sm={12} xl={6}>
           <StatCard
-            label="单帧推理耗时"
+            label={t('单帧推理耗时')}
             value={sface.avg_latency_ms.toFixed(1)}
             suffix="ms"
             icon={<ThunderboltOutlined />}
@@ -458,14 +468,16 @@ export default function EvaluationPage() {
         </Col>
         <Col xs={24} sm={12} xl={6}>
           <StatCard
-            label="测试底库"
+            label={t('测试底库')}
             value={sface.gallery_faces}
-            suffix="张"
+            suffix={countUnit(lang, sface.gallery_faces, '张', 'photo', 'photos')}
             icon={<DatabaseOutlined />}
             tone="blue"
-            hint={`${data.dataset.split_ratio ? data.dataset.split_ratio * 100 : 70}% 底库 / ${
-              data.dataset.split_ratio ? 100 - data.dataset.split_ratio * 100 : 30
-            }% 测试 · seed ${data.dataset.seed ?? 42}`}
+            hint={t('{ratio}% 底库 / {rest}% 测试 · seed {seed}', {
+              ratio: data.dataset.split_ratio ? data.dataset.split_ratio * 100 : 70,
+              rest: data.dataset.split_ratio ? 100 - data.dataset.split_ratio * 100 : 30,
+              seed: data.dataset.seed ?? 42,
+            })}
           />
         </Col>
       </Row>
@@ -475,8 +487,8 @@ export default function EvaluationPage() {
           <div className="panel chart-panel">
             <div className="panel-head">
               <div>
-                <h3>ROC 曲线对比</h3>
-                <p>正样本为同一人，负样本为不同人的人脸特征对</p>
+                <h3>{t('ROC 曲线对比')}</h3>
+                <p>{t('正样本为同一人，负样本为不同人的人脸特征对')}</p>
               </div>
             </div>
             <ReactECharts option={rocOption} style={{ height: 300 }} notMerge />
@@ -486,8 +498,8 @@ export default function EvaluationPage() {
           <div className="panel chart-panel">
             <div className="panel-head">
               <div>
-                <h3>单帧推理耗时</h3>
-                <p>同一 CPU 环境下的平均处理时间</p>
+                <h3>{t('单帧推理耗时')}</h3>
+                <p>{t('同一 CPU 环境下的平均处理时间')}</p>
               </div>
             </div>
             <ReactECharts option={latencyOption} style={{ height: 300 }} notMerge />
@@ -500,8 +512,8 @@ export default function EvaluationPage() {
           <div className="panel chart-panel">
             <div className="panel-head">
               <div>
-                <h3>阈值调优</h3>
-                <p>判定阈值对准确率的影响 · 虚线为当前生产阈值</p>
+                <h3>{t('阈值调优')}</h3>
+                <p>{t('判定阈值对准确率的影响 · 虚线为当前生产阈值')}</p>
               </div>
             </div>
             <ReactECharts option={thresholdOption} style={{ height: 280 }} notMerge />
@@ -511,8 +523,8 @@ export default function EvaluationPage() {
           <div className="panel chart-panel">
             <div className="panel-head">
               <div>
-                <h3>鲁棒性测试</h3>
-                <p>低光照、强光与侧脸场景下的表现</p>
+                <h3>{t('鲁棒性测试')}</h3>
+                <p>{t('低光照、强光与侧脸场景下的表现')}</p>
               </div>
             </div>
             <ReactECharts option={robustnessOption} style={{ height: 280 }} notMerge />
@@ -523,12 +535,12 @@ export default function EvaluationPage() {
       <div className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h3>引擎指标明细</h3>
-            <p>测试协议：按身份分层 70% 底库 / 30% 探针，随机种子 42</p>
+            <h3>{t('引擎指标明细')}</h3>
+            <p>{t('测试协议：按身份分层 70% 底库 / 30% 探针，随机种子 42')}</p>
           </div>
-          <Tooltip title="准确率、精确率、召回率与 F1 均在当前判定阈值下计算">
+          <Tooltip title={t('准确率、精确率、召回率与 F1 均在当前判定阈值下计算')}>
             <Tag bordered={false} className="soft-tag">
-              <InfoCircleOutlined /> 指标说明
+              <InfoCircleOutlined /> {t('指标说明')}
             </Tag>
           </Tooltip>
         </div>
@@ -543,8 +555,10 @@ export default function EvaluationPage() {
         <div className="evaluation-note">
           <InfoCircleOutlined />
           <span>
-            测试集来自公开 LFW 子集与自采样本，共 {data.dataset.people} 个身份、
-            {data.dataset.images} 张图像，规模较小，指标用于验证工程链路与模型选型，不等同于生产环境基准。
+            {t(
+              '测试集来自公开 LFW 子集与自采样本，共 {people} 个身份、{images} 张图像，规模较小，指标用于验证工程链路与模型选型，不等同于生产环境基准。',
+              { people: data.dataset.people ?? '—', images: data.dataset.images ?? '—' },
+            )}
           </span>
         </div>
       </div>
@@ -553,11 +567,11 @@ export default function EvaluationPage() {
         <div className="panel gallery-panel">
           <div className="panel-head">
             <div>
-              <h3>实验图表</h3>
-              <p>由评估脚本自动生成，点击可查看大图</p>
+              <h3>{t('实验图表')}</h3>
+              <p>{t('由评估脚本自动生成，点击可查看大图')}</p>
             </div>
             <Tag bordered={false} className="soft-tag">
-              <ClockCircleOutlined /> 离线生成
+              <ClockCircleOutlined /> {t('离线生成')}
             </Tag>
           </div>
           <Image.PreviewGroup>
@@ -566,12 +580,18 @@ export default function EvaluationPage() {
                 <div className="gallery-item" key={asset}>
                   <Image
                     src={`/static/evaluation/${asset}`}
-                    alt={ASSET_LABELS[asset.replace('.png', '')] || asset}
+                    alt={
+                      ASSET_LABELS[asset.replace('.png', '')]
+                        ? t(ASSET_LABELS[asset.replace('.png', '')])
+                        : asset
+                    }
                     width="100%"
                     style={{ objectFit: 'cover', height: 190 }}
                   />
                   <div className="gallery-caption">
-                    {ASSET_LABELS[asset.replace('.png', '')] || asset}
+                    {ASSET_LABELS[asset.replace('.png', '')]
+                      ? t(ASSET_LABELS[asset.replace('.png', '')])
+                      : asset}
                   </div>
                 </div>
               ))}
@@ -581,11 +601,11 @@ export default function EvaluationPage() {
       ) : null}
 
       <div className="evaluation-repro panel">
-        <div className="repro-title">复现方式</div>
+        <div className="repro-title">{t('复现方式')}</div>
         <div className="repro-body">
           <code>cd backend</code>
           <code>python scripts/evaluate_engines.py</code>
-          <span>脚本会重新划分数据、评估两个引擎并覆盖静态目录中的报告与图表。</span>
+          <span>{t('脚本会重新划分数据、评估两个引擎并覆盖静态目录中的报告与图表。')}</span>
         </div>
       </div>
     </div>

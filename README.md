@@ -5,6 +5,8 @@
 一个可直接运行、可演示的全栈人脸考勤系统：**FastAPI + React + OpenCV SFace + WebSocket 实时识别 + 眨眼活体检测**。覆盖员工/部门管理、人脸底库、实时打卡、考勤规则、统计报表、Excel/CSV 导出、识别审计与模型评估。
 
 > 本项目由课程作业 `face_attendance` 重构而来，按真实业务系统的方式补齐了后端分层、权限、实时通信、测试、评估与前端控制台。
+>
+> 界面支持 **中文 / English** 一键切换，语言偏好保存在浏览器本地。
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.162-009688?logo=fastapi&logoColor=white)

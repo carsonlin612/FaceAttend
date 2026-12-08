@@ -145,6 +145,36 @@ def test_export_csv(client, admin_headers):
     assert "正常" in text
 
 
+def test_export_csv_english(client, admin_headers):
+    created = client.post(
+        f"{API}/attendance/manual",
+        headers=admin_headers,
+        json={
+            "employee_id": SEED["employee_2_id"],
+            "work_date": "2024-02-16",
+            "check_in_at": "2024-02-16T09:00:00",
+            "check_out_at": "2024-02-16T18:00:00",
+        },
+    )
+    assert created.status_code == 200
+    response = client.get(
+        f"{API}/attendance/export",
+        headers=admin_headers,
+        params={
+            "start_date": "2024-02-16",
+            "end_date": "2024-02-16",
+            "fmt": "csv",
+            "lang": "en",
+        },
+    )
+    assert response.status_code == 200
+    assert "text/csv" in response.headers["content-type"]
+    text = response.content.decode("utf-8-sig")
+    assert "Employee No.,Name,Department" in text
+    assert "Present" in text
+    assert "工号,姓名,部门" not in text
+
+
 def test_export_xlsx(client, admin_headers):
     created = client.post(
         f"{API}/attendance/manual",

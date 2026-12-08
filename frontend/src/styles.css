@@ -3107,6 +3107,39 @@ a {
   }
 }
 
+/* Language switcher */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+}
+
+.lang-switch .ant-segmented {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.lang-switch .ant-segmented-item-label {
+  min-height: 24px;
+  line-height: 24px;
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.login-lang {
+  position: absolute;
+  top: 24px;
+  right: 32px;
+  z-index: 2;
+}
+
+@media (max-width: 900px) {
+  .login-lang {
+    top: 16px;
+    right: 20px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

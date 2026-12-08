@@ -28,6 +28,7 @@ import { attendanceApi, recognitionApi } from '../api'
 import { apiError, getToken } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import EmployeeAvatar from '../components/EmployeeAvatar'
+import { attendanceStatusText, localize, useI18n } from '../i18n'
 import type {
   AttendanceRecord,
   IdentifyResponse,
@@ -66,6 +67,7 @@ function friendlyCameraError(error: unknown): string {
 export default function KioskPage() {
   const { user } = useAuth()
   const { message } = AntApp.useApp()
+  const { t } = useI18n()
 
   const [running, setRunning] = useState(false)
   const [starting, setStarting] = useState(false)
@@ -99,11 +101,11 @@ export default function KioskPage() {
   }, [eventType])
 
   const statusLabel: Record<SocketStatus, string> = {
-    idle: '摄像头未开启',
-    connecting: '正在连接识别服务…',
-    open: '实时识别中',
-    closed: '连接已断开',
-    error: '识别服务连接异常',
+    idle: t('摄像头未开启'),
+    connecting: t('正在连接识别服务…'),
+    open: t('实时识别中'),
+    closed: t('连接已断开'),
+    error: t('识别服务连接异常'),
   }
 
   function showEvent(event: Omit<LastEvent, 'time'>) {
@@ -162,8 +164,8 @@ export default function KioskPage() {
       ctx.strokeRect(x, y, boxWidth, boxHeight)
 
       const label = face.matched
-        ? `${face.employee_name ?? '员工'}  ${face.confidence.toFixed(0)}%`
-        : '未识别'
+        ? `${face.employee_name ?? t('员工')}  ${face.confidence.toFixed(0)}%`
+        : t('未识别')
       const textWidth = ctx.measureText(label).width
       const labelHeight = fontSize + padding * 2
       let labelY = y - labelHeight - 4
@@ -218,7 +220,13 @@ export default function KioskPage() {
       const employee = payload.employee
       showEvent({
         kind: payload.type,
-        message: payload.message || (payload.type === 'success' ? '打卡成功' : '今日已打卡'),
+        message:
+          payload.message ||
+          (payload.type === 'success'
+            ? eventTypeRef.current === 'check_in'
+              ? '签到成功'
+              : '签退成功'
+            : '今日已打卡'),
         employee,
         record: payload.record,
       })
@@ -430,7 +438,7 @@ export default function KioskPage() {
     }
     reader.onerror = () => {
       setUploading(false)
-      message.error('读取图片失败')
+      message.error(t('读取图片失败'))
     }
     reader.readAsDataURL(file)
   }
@@ -453,11 +461,14 @@ export default function KioskPage() {
             <div className="kiosk-heading">
               <span className={`live-dot ${running ? 'on' : ''}`} />
               <div>
-                <div className="kiosk-title">实时识别画面</div>
+                <div className="kiosk-title">{t('实时识别画面')}</div>
                 <div className="kiosk-sub">
                   {engine
-                    ? `${engine.engine.toUpperCase()} 引擎 · ${engine.gallery_faces} 张底库`
-                    : '正在读取识别引擎信息'}
+                    ? t('{engine} 引擎 · {count} 张底库', {
+                        engine: engine.engine.toUpperCase(),
+                        count: engine.gallery_faces,
+                      })
+                    : t('正在读取识别引擎信息')}
                   <span className="dot-sep">·</span>
                   {statusLabel[socketStatus]}
                 </div>
@@ -467,8 +478,8 @@ export default function KioskPage() {
               value={eventType}
               onChange={(value) => setEventType(value as EventType)}
               options={[
-                { label: '签到', value: 'check_in' },
-                { label: '签退', value: 'check_out' },
+                { label: t('签到'), value: 'check_in' },
+                { label: t('签退'), value: 'check_out' },
               ]}
             />
           </div>
@@ -490,8 +501,8 @@ export default function KioskPage() {
                 <div className="kiosk-placeholder-icon">
                   <CameraOutlined />
                 </div>
-                <h3>摄像头未开启</h3>
-                <p>开启摄像头后，站到画面中央并眨一下眼即可完成打卡。</p>
+                <h3>{t('摄像头未开启')}</h3>
+                <p>{t('开启摄像头后，站到画面中央并眨一下眼即可完成打卡。')}</p>
                 <Button
                   type="primary"
                   size="large"
@@ -499,7 +510,7 @@ export default function KioskPage() {
                   loading={starting}
                   onClick={startCamera}
                 >
-                  启动摄像头开始打卡
+                  {t('启动摄像头开始打卡')}
                 </Button>
               </div>
             ) : null}
@@ -511,10 +522,12 @@ export default function KioskPage() {
                   <span className="stage-badge live">
                     <span className="live-dot on" /> LIVE
                   </span>
-                  <span className="stage-badge">{eventType === 'check_in' ? '签到模式' : '签退模式'}</span>
+                  <span className="stage-badge">
+                    {eventType === 'check_in' ? t('签到模式') : t('签退模式')}
+                  </span>
                   {liveness?.required ? (
                     <span className="stage-badge liveness">
-                      <SafetyCertificateFilled /> 活体检测开
+                      <SafetyCertificateFilled /> {t('活体检测开')}
                     </span>
                   ) : null}
                 </div>
@@ -538,18 +551,26 @@ export default function KioskPage() {
                 </div>
                 <div className="toast-copy">
                   <div className="toast-title">
-                    {lastEvent.employee?.name || lastEvent.message}
+                    {lastEvent.employee?.name || localize(lastEvent.message)}
                   </div>
                   <div className="toast-sub">
-                    {lastEvent.employee ? lastEvent.message : '请调整位置后重试'}
+                    {lastEvent.employee ? localize(lastEvent.message) : t('请调整位置后重试')}
                     <span className="dot-sep">·</span>
                     {lastEvent.time}
                   </div>
                   {lastEvent.record ? (
                     <div className="toast-meta">
-                      签到 {lastEvent.record.check_in_at ? dayjs(lastEvent.record.check_in_at).format('HH:mm:ss') : '—'}
+                      {t('签到 {time}', {
+                        time: lastEvent.record.check_in_at
+                          ? dayjs(lastEvent.record.check_in_at).format('HH:mm:ss')
+                          : '—',
+                      })}
                       <span className="dot-sep">/</span>
-                      签退 {lastEvent.record.check_out_at ? dayjs(lastEvent.record.check_out_at).format('HH:mm:ss') : '—'}
+                      {t('签退 {time}', {
+                        time: lastEvent.record.check_out_at
+                          ? dayjs(lastEvent.record.check_out_at).format('HH:mm:ss')
+                          : '—',
+                      })}
                     </div>
                   ) : null}
                 </div>
@@ -560,22 +581,22 @@ export default function KioskPage() {
           <div className="kiosk-controls">
             {running ? (
               <Button danger size="large" icon={<StopOutlined />} onClick={stopCamera} block>
-                停止打卡
+                {t('停止打卡')}
               </Button>
             ) : null}
             <div className="kiosk-hint">
               <ScanOutlined />
               {running
-                ? '请确保面部完整出现在取景框内，光线均匀'
+                ? t('请确保面部完整出现在取景框内，光线均匀')
                 : uploadResult
-                  ? '照片识别仅用于演示，不会写入考勤；点击按钮可启动实时打卡'
-                  : '点击画面中央按钮启动摄像头；没有摄像头时可用右侧照片识别演示'}
+                  ? t('照片识别仅用于演示，不会写入考勤；点击按钮可启动实时打卡')
+                  : t('点击画面中央按钮启动摄像头；没有摄像头时可用右侧照片识别演示')}
             </div>
           </div>
 
           <div className="kiosk-privacy">
             <SafetyCertificateFilled />
-            人脸特征仅保存在本地数据库，原始视频不作留存
+            {t('人脸特征仅保存在本地数据库，原始视频不作留存')}
             <span className="kiosk-privacy-version">SFace · v1.0</span>
           </div>
 
@@ -584,11 +605,11 @@ export default function KioskPage() {
               className="kiosk-alert"
               type="warning"
               showIcon
-              message="摄像头启动失败"
-              description={cameraError}
+              message={t('摄像头启动失败')}
+              description={t(cameraError)}
               action={
                 <Button size="small" onClick={startCamera}>
-                  重试
+                  {t('重试')}
                 </Button>
               }
             />
@@ -597,7 +618,7 @@ export default function KioskPage() {
 
         <aside className="kiosk-side">
           <div className="kiosk-side-block">
-            <div className="kiosk-side-title">识别状态</div>
+            <div className="kiosk-side-title">{t('识别状态')}</div>
             <div className="liveness-card">
               <Progress
                 type="circle"
@@ -637,38 +658,38 @@ export default function KioskPage() {
                 <div className="liveness-title">
                   {!running
                     ? uploadPending
-                      ? '正在识别照片'
+                      ? t('正在识别照片')
                       : uploadResult
                         ? uploadHasFace
-                          ? '照片识别完成'
-                          : '未检测到人脸'
-                        : '摄像头未开启'
+                          ? t('照片识别完成')
+                          : t('未检测到人脸')
+                        : t('摄像头未开启')
                     : liveness?.passed
-                      ? '活体检测通过'
-                      : liveness?.message || '等待人脸进入画面'}
+                      ? t('活体检测通过')
+                      : localize(liveness?.message || '等待人脸进入画面')}
                 </div>
                 <div className="liveness-meta">
                   {!running ? (
                     uploadPending ? (
                       <>
-                        <ScanOutlined /> 正在比对底库
+                        <ScanOutlined /> {t('正在比对底库')}
                       </>
                     ) : uploadResult ? (
                       <>
-                        <SafetyCertificateOutlined /> 照片识别演示 · 不写入考勤
+                        <SafetyCertificateOutlined /> {t('照片识别演示 · 不写入考勤')}
                       </>
                     ) : (
                       <>
-                        <SafetyCertificateFilled /> 等待启动摄像头
+                        <SafetyCertificateFilled /> {t('等待启动摄像头')}
                       </>
                     )
                   ) : liveness?.required ? (
                     <>
-                      <SafetyCertificateFilled /> 眨眼 {liveness.blinks} 次
+                      <SafetyCertificateFilled /> {t('眨眼 {count} 次', { count: liveness.blinks })}
                     </>
                   ) : (
                     <>
-                      <SafetyCertificateFilled /> 活体检测已关闭
+                      <SafetyCertificateFilled /> {t('活体检测已关闭')}
                     </>
                   )}
                 </div>
@@ -681,23 +702,26 @@ export default function KioskPage() {
                   {displayFace
                     ? displayFace.matched
                       ? displayFace.employee_name
-                      : '陌生人'
+                      : t('陌生人')
                     : running
-                      ? '画面中未检测到人脸'
+                      ? t('画面中未检测到人脸')
                       : uploadPending
-                        ? '正在识别照片'
+                        ? t('正在识别照片')
                         : uploadResult
-                          ? '未检测到人脸'
-                          : '等待开启摄像头'}
+                          ? t('未检测到人脸')
+                          : t('等待开启摄像头')}
                 </div>
                 <div className="detected-meta">
                   {displayFace
-                    ? `相似度 ${displayFace.confidence.toFixed(1)}% · ${displayFace.matched ? '已匹配底库' : '未匹配'}`
+                    ? t('相似度 {value}% · {match}', {
+                        value: displayFace.confidence.toFixed(1),
+                        match: displayFace.matched ? t('已匹配底库') : t('未匹配'),
+                      })
                     : uploadResult
-                      ? '请更换一张光线均匀的正脸照片'
+                      ? t('请更换一张光线均匀的正脸照片')
                       : uploadPending
-                        ? '正在比对底库，请稍候'
-                        : '请正对镜头，保持面部无遮挡'}
+                        ? t('正在比对底库，请稍候')
+                        : t('请正对镜头，保持面部无遮挡')}
                 </div>
               </div>
             </div>
@@ -705,14 +729,16 @@ export default function KioskPage() {
 
           <div className="kiosk-side-block">
             <div className="kiosk-side-title">
-              最近打卡
+              {t('最近打卡')}
               <span className="kiosk-side-count">{recent.length}</span>
             </div>
             <div className="kiosk-recent">
               {recent.length === 0 ? (
                 <Empty
                   image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description={<span style={{ color: 'rgba(255,255,255,.45)' }}>暂无打卡记录</span>}
+                  description={
+                    <span style={{ color: 'rgba(255,255,255,.45)' }}>{t('暂无打卡记录')}</span>
+                  }
                 />
               ) : (
                 recent.map((record) => (
@@ -722,15 +748,19 @@ export default function KioskPage() {
                       <div className="kiosk-recent-name">{record.employee_name}</div>
                       <div className="kiosk-recent-time">
                         {record.check_in_at
-                          ? `签到 ${dayjs(record.check_in_at).format('HH:mm')}`
-                          : '未签到'}
+                          ? t('签到 {time}', {
+                              time: dayjs(record.check_in_at).format('HH:mm'),
+                            })
+                          : t('未签到')}
                         {record.check_out_at
-                          ? ` · 签退 ${dayjs(record.check_out_at).format('HH:mm')}`
+                          ? ` · ${t('签退 {time}', {
+                              time: dayjs(record.check_out_at).format('HH:mm'),
+                            })}`
                           : ''}
                       </div>
                     </div>
                     <span className={`kiosk-status status-${record.status}`}>
-                      {record.status_label}
+                      {attendanceStatusText(record.status, record.status_label)}
                     </span>
                   </div>
                 ))
@@ -740,13 +770,13 @@ export default function KioskPage() {
 
           <div className="kiosk-side-block upload-block">
             <div className="kiosk-side-title">
-              照片识别演示
+              {t('照片识别演示')}
               <Tag bordered={false} color="blue">
-                不写考勤
+                {t('不写考勤')}
               </Tag>
             </div>
             <p className="kiosk-upload-hint">
-              没有摄像头？上传一张照片体验 SFace 识别与底库匹配。
+              {t('没有摄像头？上传一张照片体验 SFace 识别与底库匹配。')}
             </p>
             <Upload
               accept="image/*"
@@ -757,13 +787,13 @@ export default function KioskPage() {
               }}
             >
               <Button icon={<UploadOutlined />} loading={uploading} block>
-                上传照片识别
+                {t('上传照片识别')}
               </Button>
             </Upload>
 
             {uploadPreview ? (
               <div className="upload-preview">
-                <img src={uploadPreview} alt="上传预览" />
+                <img src={uploadPreview} alt={t('上传预览')} />
                 {uploading ? (
                   <div className="upload-loading">
                     <Spin />
@@ -776,14 +806,14 @@ export default function KioskPage() {
               <div className="upload-result">
                 {uploadResult.faces.length === 0 ? (
                   <div className="upload-empty">
-                    <UserOutlined /> 未检测到人脸，请换一张正脸照片
+                    <UserOutlined /> {t('未检测到人脸，请换一张正脸照片')}
                   </div>
                 ) : (
                   uploadResult.faces.map((face, index) => (
                     <div className="upload-face-row" key={index}>
                       <span className={`upload-face-dot ${face.matched ? 'matched' : ''}`} />
                       <span className="upload-face-name">
-                        {face.matched ? face.employee_name : '陌生人'}
+                        {face.matched ? face.employee_name : t('陌生人')}
                       </span>
                       <span className="upload-face-score">
                         {face.confidence.toFixed(1)}%
@@ -791,7 +821,9 @@ export default function KioskPage() {
                     </div>
                   ))
                 )}
-                <div className="upload-elapsed">推理耗时 {uploadResult.elapsed_ms.toFixed(1)} ms</div>
+                <div className="upload-elapsed">
+                  {t('推理耗时 {ms} ms', { ms: uploadResult.elapsed_ms.toFixed(1) })}
+                </div>
               </div>
             ) : null}
           </div>
@@ -804,8 +836,8 @@ export default function KioskPage() {
             <ScanOutlined />
           </div>
           <div>
-            <div className="kiosk-tip-title">第一步 · 正对镜头</div>
-            <div className="kiosk-tip-text">站在取景框中央，避免逆光与遮挡面部</div>
+            <div className="kiosk-tip-title">{t('第一步 · 正对镜头')}</div>
+            <div className="kiosk-tip-text">{t('站在取景框中央，避免逆光与遮挡面部')}</div>
           </div>
         </div>
         <div className="kiosk-tip panel">
@@ -813,8 +845,8 @@ export default function KioskPage() {
             <SafetyCertificateFilled />
           </div>
           <div>
-            <div className="kiosk-tip-title">第二步 · 眨一下眼</div>
-            <div className="kiosk-tip-text">眨眼动作用于活体检测，照片无法冒充</div>
+            <div className="kiosk-tip-title">{t('第二步 · 眨一下眼')}</div>
+            <div className="kiosk-tip-text">{t('眨眼动作用于活体检测，照片无法冒充')}</div>
           </div>
         </div>
         <div className="kiosk-tip panel">
@@ -822,8 +854,8 @@ export default function KioskPage() {
             <ThunderboltFilled />
           </div>
           <div>
-            <div className="kiosk-tip-title">第三步 · 自动打卡</div>
-            <div className="kiosk-tip-text">稳定匹配 3 帧后自动写入签到 / 签退记录</div>
+            <div className="kiosk-tip-title">{t('第三步 · 自动打卡')}</div>
+            <div className="kiosk-tip-text">{t('稳定匹配 3 帧后自动写入签到 / 签退记录')}</div>
           </div>
         </div>
       </div>

@@ -42,17 +42,18 @@ import EmployeeAvatar from '../components/EmployeeAvatar'
 import StatusTag from '../components/StatusTag'
 import { departmentApi, employeeApi, settingsApi } from '../api'
 import { apiError } from '../api/client'
+import { localize, useI18n } from '../i18n'
 import type { Department, Employee, EnrollResult, FaceImage } from '../types'
 
 const { Dragger } = Upload
 
-const statusOptions = [
-  { value: 'active', label: '在职' },
-  { value: 'inactive', label: '已停用' },
-]
-
 export default function EmployeesPage() {
   const { message, modal } = AntApp.useApp()
+  const { t } = useI18n()
+  const statusOptions = [
+    { value: 'active', label: t('在职') },
+    { value: 'inactive', label: t('已停用') },
+  ]
   const [employees, setEmployees] = useState<Employee[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -161,10 +162,10 @@ export default function EmployeesPage() {
       }
       if (editingEmployee) {
         await employeeApi.update(editingEmployee.id, payload)
-        message.success('员工信息已更新')
+        message.success(t('员工信息已更新'))
       } else {
         await employeeApi.create({ ...payload, employee_no: values.employee_no })
-        message.success('员工创建成功，请继续录入人脸')
+        message.success(t('员工创建成功，请继续录入人脸'))
       }
       setEmployeeModalOpen(false)
       void loadEmployees()
@@ -221,7 +222,7 @@ export default function EmployeesPage() {
       .map((item) => item.originFileObj)
       .filter((file): file is RcFile => Boolean(file))
     if (files.length === 0) {
-      message.warning('请先选择照片')
+      message.warning(t('请先选择照片'))
       return
     }
     setEnrolling(true)
@@ -231,9 +232,9 @@ export default function EmployeesPage() {
       setEnrollResult(result)
       setFileList([])
       if (result.saved > 0) {
-        message.success(`成功录入 ${result.saved} 张人脸`)
+        message.success(t('成功录入 {count} 张人脸', { count: result.saved }))
       } else {
-        message.warning('本次没有新增可用人脸，请查看失败原因')
+        message.warning(t('本次没有新增可用人脸，请查看失败原因'))
       }
       await loadFaces(selected.id)
       await refreshSelected(selected.id)
@@ -249,7 +250,7 @@ export default function EmployeesPage() {
     if (!selected) return
     try {
       await employeeApi.deleteFace(selected.id, faceId)
-      message.success('人脸照片已删除')
+      message.success(t('人脸照片已删除'))
       await loadFaces(selected.id)
       await refreshSelected(selected.id)
       void loadEmployees()
@@ -261,17 +262,17 @@ export default function EmployeesPage() {
   const toggleStatus = (employee: Employee) => {
     const nextStatus = employee.status === 'active' ? 'inactive' : 'active'
     modal.confirm({
-      title: nextStatus === 'active' ? '启用该员工？' : '停用该员工？',
+      title: nextStatus === 'active' ? t('启用该员工？') : t('停用该员工？'),
       content:
         nextStatus === 'active'
-          ? `${employee.name} 将重新参与人脸识别打卡。`
-          : `${employee.name} 将无法继续刷脸打卡，历史考勤记录会保留。`,
-      okText: nextStatus === 'active' ? '启用' : '停用',
+          ? t('{name} 将重新参与人脸识别打卡。', { name: employee.name })
+          : t('{name} 将无法继续刷脸打卡，历史考勤记录会保留。', { name: employee.name }),
+      okText: nextStatus === 'active' ? t('启用') : t('停用'),
       okButtonProps: { danger: nextStatus === 'inactive' },
       onOk: async () => {
         try {
           await employeeApi.update(employee.id, { status: nextStatus })
-          message.success(nextStatus === 'active' ? '员工已启用' : '员工已停用')
+          message.success(nextStatus === 'active' ? t('员工已启用') : t('员工已停用'))
           void loadEmployees()
           if (selected?.id === employee.id) {
             setSelected({ ...selected, status: nextStatus })
@@ -293,14 +294,14 @@ export default function EmployeesPage() {
           code: values.code,
           description: values.description || null,
         })
-        message.success('部门已更新')
+        message.success(t('部门已更新'))
       } else {
         await departmentApi.create({
           name: values.name,
           code: values.code,
           description: values.description || null,
         })
-        message.success('部门已创建')
+        message.success(t('部门已创建'))
       }
       setEditingDept(null)
       deptForm.resetFields()
@@ -325,7 +326,7 @@ export default function EmployeesPage() {
   const deleteDepartment = async (department: Department) => {
     try {
       await departmentApi.remove(department.id)
-      message.success('部门已删除')
+      message.success(t('部门已删除'))
       await loadDepartments()
       void loadEmployees()
     } catch (error) {
@@ -335,7 +336,7 @@ export default function EmployeesPage() {
 
   const columns: ColumnsType<Employee> = [
     {
-      title: '员工',
+      title: t('员工'),
       key: 'employee',
       width: 200,
       fixed: 'left',
@@ -350,21 +351,23 @@ export default function EmployeesPage() {
       ),
     },
     {
-      title: '部门',
+      title: t('部门'),
       dataIndex: 'department_name',
       key: 'department_name',
       width: 140,
-      render: (value: string | null) => <span className="muted-text">{value || '未分配'}</span>,
+      render: (value: string | null) => (
+        <span className="muted-text">{value || t('未分配')}</span>
+      ),
     },
     {
-      title: '职位',
+      title: t('职位'),
       dataIndex: 'position',
       key: 'position',
       width: 140,
       render: (value: string | null) => value || <span className="muted-text">—</span>,
     },
     {
-      title: '联系方式',
+      title: t('联系方式'),
       key: 'contact',
       width: 210,
       render: (_, row) => (
@@ -375,7 +378,7 @@ export default function EmployeesPage() {
       ),
     },
     {
-      title: '人脸底库',
+      title: t('人脸底库'),
       dataIndex: 'face_count',
       key: 'face_count',
       width: 118,
@@ -386,12 +389,12 @@ export default function EmployeesPage() {
             value === 0 ? 'empty' : value < minImages ? 'low' : 'ready'
           }`}
         >
-          {value === 0 ? '未录入' : `${value} 张`}
+          {value === 0 ? t('未录入') : t('{count} 张', { count: value })}
         </span>
       ),
     },
     {
-      title: '入职日期',
+      title: t('入职日期'),
       dataIndex: 'hire_date',
       key: 'hire_date',
       width: 118,
@@ -400,22 +403,20 @@ export default function EmployeesPage() {
       ),
     },
     {
-      title: '状态',
+      title: t('状态'),
       dataIndex: 'status',
       key: 'status',
       width: 96,
-      render: (value: string) => (
-        <StatusTag status={value} label={value === 'active' ? '在职' : '已停用'} />
-      ),
+      render: (value: string) => <StatusTag status={value} />,
     },
     {
-      title: '操作',
+      title: t('操作'),
       key: 'actions',
       width: 150,
       fixed: 'right',
       render: (_, row) => (
         <Space size={2}>
-          <Tooltip title="查看档案 / 人脸底库">
+          <Tooltip title={t('查看档案 / 人脸底库')}>
             <Button
               type="text"
               size="small"
@@ -423,7 +424,7 @@ export default function EmployeesPage() {
               onClick={() => openDrawer(row)}
             />
           </Tooltip>
-          <Tooltip title="编辑资料">
+          <Tooltip title={t('编辑资料')}>
             <Button type="text" size="small" icon={<EditOutlined />} onClick={() => openEdit(row)} />
           </Tooltip>
           <Dropdown
@@ -432,7 +433,7 @@ export default function EmployeesPage() {
                 {
                   key: 'toggle',
                   icon: row.status === 'active' ? <StopOutlined /> : <UserOutlined />,
-                  label: row.status === 'active' ? '停用员工' : '启用员工',
+                  label: row.status === 'active' ? t('停用员工') : t('启用员工'),
                   danger: row.status === 'active',
                 },
               ],
@@ -450,9 +451,12 @@ export default function EmployeesPage() {
     <div className="employees-page">
       <div className="section-heading">
         <div>
-          <h2 className="section-title">员工档案</h2>
+          <h2 className="section-title">{t('员工档案')}</h2>
           <p className="section-subtitle">
-            共 {total} 名员工 · 人脸底库建议每人不少于 {minImages} 张
+            {t('共 {total} 名员工 · 人脸底库建议每人不少于 {min} 张', {
+              total,
+              min: minImages,
+            })}
           </p>
         </div>
       </div>
@@ -460,7 +464,7 @@ export default function EmployeesPage() {
       <div className="panel filter-panel">
         <div className="filter-controls">
           <Input.Search
-            placeholder="搜索姓名 / 工号"
+            placeholder={t('搜索姓名 / 工号')}
             allowClear
             style={{ width: 240 }}
             prefix={<SearchOutlined style={{ color: '#94A3B8' }} />}
@@ -470,7 +474,7 @@ export default function EmployeesPage() {
             }}
           />
           <Select
-            placeholder="全部部门"
+            placeholder={t('全部部门')}
             allowClear
             style={{ width: 160 }}
             value={departmentId}
@@ -481,7 +485,7 @@ export default function EmployeesPage() {
             options={departments.map((item) => ({ value: item.id, label: item.name }))}
           />
           <Select
-            placeholder="全部状态"
+            placeholder={t('全部状态')}
             allowClear
             style={{ width: 130 }}
             value={status}
@@ -492,15 +496,15 @@ export default function EmployeesPage() {
             options={statusOptions}
           />
           <Button icon={<ReloadOutlined />} onClick={() => loadEmployees()}>
-            刷新
+            {t('刷新')}
           </Button>
         </div>
         <div className="filter-actions">
           <Button icon={<ApartmentOutlined />} onClick={() => setDeptOpen(true)}>
-            部门管理
+            {t('部门管理')}
           </Button>
           <Button type="primary" icon={<UserAddOutlined />} onClick={openCreate}>
-            新增员工
+            {t('新增员工')}
           </Button>
         </div>
       </div>
@@ -513,7 +517,7 @@ export default function EmployeesPage() {
           loading={loading}
           scroll={{ x: 1180 }}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有找到员工" />,
+            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('没有找到员工')} />,
           }}
           pagination={{
             current: page,
@@ -521,7 +525,7 @@ export default function EmployeesPage() {
             total,
             showSizeChanger: true,
             pageSizeOptions: [10, 20, 50],
-            showTotal: (count) => `共 ${count} 名员工`,
+            showTotal: (count) => t('共 {count} 名员工', { count }),
             onChange: (nextPage, nextSize) => {
               setPage(nextPage)
               setPageSize(nextSize)
@@ -531,13 +535,13 @@ export default function EmployeesPage() {
       </div>
 
       <Modal
-        title={editingEmployee ? '编辑员工资料' : '新增员工'}
+        title={editingEmployee ? t('编辑员工资料') : t('新增员工')}
         open={employeeModalOpen}
         onCancel={() => setEmployeeModalOpen(false)}
         onOk={submitEmployee}
         confirmLoading={employeeSaving}
-        okText={editingEmployee ? '保存修改' : '创建员工'}
-        cancelText="取消"
+        okText={editingEmployee ? t('保存修改') : t('创建员工')}
+        cancelText={t('取消')}
         width={620}
         destroyOnHidden
       >
@@ -546,8 +550,8 @@ export default function EmployeesPage() {
             <Col span={10}>
               <Form.Item
                 name="employee_no"
-                label="工号"
-                rules={[{ required: true, message: '请输入工号' }]}
+                label={t('工号')}
+                rules={[{ required: true, message: t('请输入工号') }]}
               >
                 <Input placeholder="例如 I24029552" disabled={Boolean(editingEmployee)} />
               </Form.Item>
@@ -555,26 +559,26 @@ export default function EmployeesPage() {
             <Col span={14}>
               <Form.Item
                 name="name"
-                label="姓名"
-                rules={[{ required: true, message: '请输入姓名' }]}
+                label={t('姓名')}
+                rules={[{ required: true, message: t('请输入姓名') }]}
               >
-                <Input placeholder="员工真实姓名" />
+                <Input placeholder={t('员工真实姓名')} />
               </Form.Item>
             </Col>
           </Row>
           <Row gutter={14}>
             <Col span={12}>
-              <Form.Item name="department_id" label="所属部门">
+              <Form.Item name="department_id" label={t('所属部门')}>
                 <Select
                   allowClear
-                  placeholder="选择部门"
+                  placeholder={t('选择部门')}
                   options={departments.map((item) => ({ value: item.id, label: item.name }))}
                 />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="position" label="职位">
-                <Input placeholder="例如 Java 后端工程师" />
+              <Form.Item name="position" label={t('职位')}>
+                <Input placeholder={t('例如 Java 后端工程师')} />
               </Form.Item>
             </Col>
           </Row>
@@ -582,26 +586,26 @@ export default function EmployeesPage() {
             <Col span={12}>
               <Form.Item
                 name="email"
-                label="邮箱"
-                rules={[{ type: 'email', message: '邮箱格式不正确' }]}
+                label={t('邮箱')}
+                rules={[{ type: 'email', message: t('邮箱格式不正确') }]}
               >
                 <Input placeholder="name@company.com" />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="phone" label="手机号">
-                <Input placeholder="可选" />
+              <Form.Item name="phone" label={t('手机号')}>
+                <Input placeholder={t('可选')} />
               </Form.Item>
             </Col>
           </Row>
           <Row gutter={14}>
             <Col span={12}>
-              <Form.Item name="hire_date" label="入职日期">
+              <Form.Item name="hire_date" label={t('入职日期')}>
                 <DatePicker style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="status" label="状态" initialValue="active">
+              <Form.Item name="status" label={t('状态')} initialValue="active">
                 <Select options={statusOptions} />
               </Form.Item>
             </Col>
@@ -610,7 +614,7 @@ export default function EmployeesPage() {
       </Modal>
 
       <Drawer
-        title="员工档案"
+        title={t('员工档案')}
         placement="right"
         width={680}
         open={drawerOpen}
@@ -624,10 +628,7 @@ export default function EmployeesPage() {
               <div className="profile-copy">
                 <div className="profile-name">
                   {selected.name}
-                  <StatusTag
-                    status={selected.status}
-                    label={selected.status === 'active' ? '在职' : '已停用'}
-                  />
+                  <StatusTag status={selected.status} />
                 </div>
                 <div className="profile-sub">
                   {selected.employee_no}
@@ -635,11 +636,14 @@ export default function EmployeesPage() {
                   {selected.position ? ` · ${selected.position}` : ''}
                 </div>
                 <div className="profile-faces">
-                  人脸底库 <strong>{selected.face_count}</strong> 张
+                  {t('人脸底库')} <strong>{selected.face_count}</strong>{' '}
+                  {t('张')}
                   {selected.face_count < minImages ? (
-                    <span className="profile-warning">建议补充至 {minImages} 张以上</span>
+                    <span className="profile-warning">
+                      {t('建议补充至 {count} 张以上', { count: minImages })}
+                    </span>
                   ) : (
-                    <span className="profile-ok">底库充足</span>
+                    <span className="profile-ok">{t('底库充足')}</span>
                   )}
                 </div>
               </div>
@@ -650,18 +654,18 @@ export default function EmployeesPage() {
               column={2}
               size="small"
               items={[
-                { key: 'email', label: '邮箱', children: selected.email || '—' },
-                { key: 'phone', label: '手机', children: selected.phone || '—' },
+                { key: 'email', label: t('邮箱'), children: selected.email || '—' },
+                { key: 'phone', label: t('手机'), children: selected.phone || '—' },
                 {
                   key: 'hire',
-                  label: '入职日期',
+                  label: t('入职日期'),
                   children: selected.hire_date
                     ? dayjs(selected.hire_date).format('YYYY-MM-DD')
                     : '—',
                 },
                 {
                   key: 'created',
-                  label: '创建时间',
+                  label: t('创建时间'),
                   children: dayjs(selected.created_at).format('YYYY-MM-DD'),
                 },
               ]}
@@ -670,8 +674,12 @@ export default function EmployeesPage() {
             <div className="face-section">
               <div className="panel-head face-section-head">
                 <div>
-                  <h3>人脸底库</h3>
-                  <p>已录入 {faces.length} 张 · 系统会从每张照片提取 128 维特征向量</p>
+                  <h3>{t('人脸底库')}</h3>
+                  <p>
+                    {t('已录入 {count} 张 · 系统会从每张照片提取 128 维特征向量', {
+                      count: faces.length,
+                    })}
+                  </p>
                 </div>
               </div>
 
@@ -686,14 +694,16 @@ export default function EmployeesPage() {
                 <p className="ant-upload-drag-icon">
                   <InboxOutlined />
                 </p>
-                <p className="ant-upload-text">拖拽或点击上传人脸照片</p>
+                <p className="ant-upload-text">{t('拖拽或点击上传人脸照片')}</p>
                 <p className="ant-upload-hint">
-                  建议 5–10 张正脸照，光照均匀、无口罩墨镜遮挡；支持 JPG / PNG
+                  {t('建议 5–10 张正脸照，光照均匀、无口罩墨镜遮挡；支持 JPG / PNG')}
                 </p>
               </Dragger>
               <div className="face-upload-actions">
                 <span className="muted-text">
-                  {fileList.length > 0 ? `已选择 ${fileList.length} 张照片` : '尚未选择照片'}
+                  {fileList.length > 0
+                    ? t('已选择 {count} 张照片', { count: fileList.length })
+                    : t('尚未选择照片')}
                 </span>
                 <Button
                   type="primary"
@@ -702,16 +712,18 @@ export default function EmployeesPage() {
                   disabled={fileList.length === 0}
                   onClick={enroll}
                 >
-                  开始录入
+                  {t('开始录入')}
                 </Button>
               </div>
 
               {enrollResult ? (
                 <div className="enroll-results">
                   <div className="enroll-summary">
-                    本次成功 <strong>{enrollResult.saved}</strong> 张，失败{' '}
-                    <strong>{enrollResult.failed}</strong> 张，当前底库共{' '}
-                    <strong>{enrollResult.face_count}</strong> 张
+                    {t('本次成功 {saved} 张，失败 {failed} 张，当前底库共 {count} 张', {
+                      saved: enrollResult.saved,
+                      failed: enrollResult.failed,
+                      count: enrollResult.face_count,
+                    })}
                   </div>
                   {enrollResult.results.map((result, index) => (
                     <div
@@ -719,7 +731,7 @@ export default function EmployeesPage() {
                       className={`enroll-row ${result.success ? 'ok' : 'fail'}`}
                     >
                       <span className="enroll-file">{result.filename}</span>
-                      <span className="enroll-message">{result.message}</span>
+                      <span className="enroll-message">{localize(result.message)}</span>
                     </div>
                   ))}
                 </div>
@@ -727,11 +739,11 @@ export default function EmployeesPage() {
 
               <div className="face-grid">
                 {facesLoading ? (
-                  <div className="muted-text">正在加载人脸底库…</div>
+                  <div className="muted-text">{t('正在加载人脸底库…')}</div>
                 ) : faces.length === 0 ? (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description="还没有录入人脸照片"
+                    description={t('还没有录入人脸照片')}
                   />
                 ) : (
                   faces.map((face) => (
@@ -754,9 +766,9 @@ export default function EmployeesPage() {
                           </div>
                         )}
                         <Popconfirm
-                          title="删除这张人脸照片？"
-                          okText="删除"
-                          cancelText="取消"
+                          title={t('删除这张人脸照片？')}
+                          okText={t('删除')}
+                          cancelText={t('取消')}
                           okButtonProps={{ danger: true }}
                           onConfirm={() => removeFace(face.id)}
                         >
@@ -769,7 +781,7 @@ export default function EmployeesPage() {
                         </Popconfirm>
                       </div>
                       <div className="face-meta">
-                        <span>质量 {face.quality.toFixed(1)}</span>
+                        <span>{t('质量 {value}', { value: face.quality.toFixed(1) })}</span>
                         <span>{dayjs(face.created_at).format('MM-DD')}</span>
                       </div>
                     </div>
@@ -778,9 +790,9 @@ export default function EmployeesPage() {
               </div>
               <div className="face-tip">
                 <Tag bordered={false} color="geekblue">
-                  提示
+                  {t('提示')}
                 </Tag>
-                录入照片越多、角度越丰富，实际打卡时的识别鲁棒性越好。重复照片会被自动跳过。
+                {t('录入照片越多、角度越丰富，实际打卡时的识别鲁棒性越好。重复照片会被自动跳过。')}
               </div>
             </div>
           </div>
@@ -788,7 +800,7 @@ export default function EmployeesPage() {
       </Drawer>
 
       <Modal
-        title="部门管理"
+        title={t('部门管理')}
         open={deptOpen}
         onCancel={() => {
           setDeptOpen(false)
@@ -804,30 +816,30 @@ export default function EmployeesPage() {
             <Col span={9}>
               <Form.Item
                 name="name"
-                label="部门名称"
-                rules={[{ required: true, message: '请输入部门名称' }]}
+                label={t('部门名称')}
+                rules={[{ required: true, message: t('请输入部门名称') }]}
               >
-                <Input placeholder="例如 技术部" />
+                <Input placeholder={t('例如 技术部')} />
               </Form.Item>
             </Col>
             <Col span={6}>
               <Form.Item
                 name="code"
-                label="部门编码"
-                rules={[{ required: true, message: '请输入编码' }]}
+                label={t('部门编码')}
+                rules={[{ required: true, message: t('请输入编码') }]}
               >
                 <Input placeholder="TECH" />
               </Form.Item>
             </Col>
             <Col span={9}>
-              <Form.Item name="description" label="描述">
-                <Input placeholder="可选" />
+              <Form.Item name="description" label={t('描述')}>
+                <Input placeholder={t('可选')} />
               </Form.Item>
             </Col>
           </Row>
           <Space style={{ marginBottom: 16 }}>
             <Button type="primary" loading={deptSaving} onClick={submitDepartment}>
-              {editingDept ? '保存修改' : '添加部门'}
+              {editingDept ? t('保存修改') : t('添加部门')}
             </Button>
             {editingDept ? (
               <Button
@@ -836,7 +848,7 @@ export default function EmployeesPage() {
                   deptForm.resetFields()
                 }}
               >
-                取消编辑
+                {t('取消编辑')}
               </Button>
             ) : null}
           </Space>
@@ -848,7 +860,10 @@ export default function EmployeesPage() {
               <div className="dept-main">
                 <div className="dept-name">{department.name}</div>
                 <div className="dept-sub">
-                  {department.code} · {department.employee_count} 名员工
+                  {t('{code} · {count} 名员工', {
+                    code: department.code,
+                    count: department.employee_count,
+                  })}
                 </div>
               </div>
               <Space size={2}>
@@ -859,10 +874,10 @@ export default function EmployeesPage() {
                   onClick={() => editDepartment(department)}
                 />
                 <Popconfirm
-                  title="删除该部门？"
-                  description="仅当部门下没有员工时才能删除。"
-                  okText="删除"
-                  cancelText="取消"
+                  title={t('删除该部门？')}
+                  description={t('仅当部门下没有员工时才能删除。')}
+                  okText={t('删除')}
+                  cancelText={t('取消')}
                   okButtonProps={{ danger: true }}
                   onConfirm={() => deleteDepartment(department)}
                 >

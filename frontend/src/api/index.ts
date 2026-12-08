@@ -1,4 +1,5 @@
 import { api } from './client'
+import { getLang } from '../i18n'
 import type {
   AttendanceRecord,
   DashboardData,
@@ -132,7 +133,7 @@ export const attendanceApi = {
   },
   async export(params: AttendanceQuery & { fmt?: 'xlsx' | 'csv' }): Promise<Blob> {
     const { data } = await api.get('/attendance/export', {
-      params: { ...params, page: undefined, page_size: undefined },
+      params: { ...params, page: undefined, page_size: undefined, lang: getLang() },
       responseType: 'blob',
     })
     return data

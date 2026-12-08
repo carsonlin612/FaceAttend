@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { localize, t } from '../i18n'
 
 const TOKEN_KEY = 'faceattend_token'
 
@@ -54,17 +55,17 @@ api.interceptors.response.use(
 export function apiError(error: unknown, fallback = '操作失败，请稍后重试'): string {
   if (axios.isAxiosError(error)) {
     const detail = error.response?.data?.detail
-    if (typeof detail === 'string') return detail
+    if (typeof detail === 'string') return localize(detail)
     if (Array.isArray(detail)) {
       return detail
         .map((item) => (typeof item?.msg === 'string' ? item.msg : JSON.stringify(item)))
         .join('；')
     }
-    if (error.code === 'ECONNABORTED') return '请求超时，请检查服务是否运行'
-    if (!error.response) return '无法连接后端服务，请确认 API 已启动'
-    return error.message || fallback
+    if (error.code === 'ECONNABORTED') return t('请求超时，请检查服务是否运行')
+    if (!error.response) return t('无法连接后端服务，请确认 API 已启动')
+    return error.message || t(fallback)
   }
-  return error instanceof Error ? error.message : fallback
+  return error instanceof Error ? error.message : t(fallback)
 }
 
 export function downloadBlob(data: Blob, filename: string): void {

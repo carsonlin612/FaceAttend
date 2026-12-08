@@ -5,6 +5,8 @@
 A runnable, demo-ready full-stack face attendance system built with **FastAPI, React, OpenCV SFace, WebSocket streaming, and blink-based liveness detection**. It covers employee and department management, face enrollment, real-time check-in, attendance rules, dashboards, Excel/CSV export, recognition auditing, and model evaluation.
 
 > Refactored from the course project `face_attendance` into a production-style application with a layered backend, RBAC, real-time communication, tests, model evaluation, and an admin console.
+>
+> The UI supports **Chinese / English** with a one-click switch, and the preference is saved in the browser.
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.162-009688?logo=fastapi&logoColor=white)
