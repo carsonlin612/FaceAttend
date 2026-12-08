@@ -1,0 +1,10 @@
+-r requirements.txt
+
+# Tests
+pytest==9.2.0
+httpx==0.28.1
+
+# Offline model evaluation (scripts/evaluate_engines.py)
+scikit-learn>=1.6
+matplotlib>=3.9
+pandas>=2.2
